@@ -1,810 +1,332 @@
 <!DOCTYPE html>
 <html lang="nl">
 <head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Desktop Film Plot Stripboard</title>
-    <style>
-        :root {
-            --bg-color: #f1f3f6;
-            --panel-bg: #ffffff;
-            --border-color: #cbd5e1;
-            --text-color: #1e293b;
-            --text-muted: #64748b;
-            --accent-color: #0ea5e9;
-            --accent-hover: #0284c7;
-            --btn-dark: #1e293b;
-            --btn-dark-hover: #0f172a;
-            --danger-color: #ef4444;
-            --danger-hover: #dc2626;
-        }
-
-        body {
-            font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
-            background-color: var(--bg-color);
-            color: var(--text-color);
-            margin: 0;
-            padding: 15px;
-            display: flex;
-            flex-direction: column;
-            min-height: 100vh;
-            box-sizing: border-box;
-        }
-
-        header {
-            display: flex;
-            flex-wrap: wrap;
-            gap: 10px;
-            margin-bottom: 12px;
-            align-items: center;
-            justify-content: space-between;
-        }
-
-        .top-toolbar {
-            display: flex;
-            flex-wrap: wrap;
-            gap: 8px;
-            align-items: center;
-            width: 100%;
-        }
-
-        .project-group {
-            display: flex;
-            align-items: center;
-            gap: 8px;
-            background: var(--panel-bg);
-            border: 1px solid var(--border-color);
-            padding: 6px 12px;
-            border-radius: 8px;
-            font-weight: 500;
-        }
-
-        .project-group select {
-            border: none;
-            background: transparent;
-            font-size: 0.95rem;
-            color: var(--text-color);
-            outline: none;
-            cursor: pointer;
-        }
-
-        button {
-            background-color: var(--panel-bg);
-            color: var(--text-color);
-            border: 1px solid var(--border-color);
-            padding: 8px 14px;
-            border-radius: 6px;
-            cursor: pointer;
-            font-size: 0.9rem;
-            transition: background 0.15s, border-color 0.15s;
-            display: inline-flex;
-            align-items: center;
-            justify-content: center;
-            gap: 6px;
-            box-shadow: 0 1px 2px rgba(0,0,0,0.05);
-        }
-
-        button:hover {
-            background-color: #e2e8f0;
-            border-color: #94a3b8;
-        }
-
-        button.primary {
-            background-color: var(--accent-color);
-            border-color: var(--accent-color);
-            color: white;
-        }
-
-        button.primary:hover {
-            background-color: var(--accent-hover);
-        }
-
-        button.dark-btn {
-            background-color: var(--btn-dark);
-            border-color: var(--btn-dark);
-            color: white;
-        }
-
-        button.dark-btn:hover {
-            background-color: var(--btn-dark-hover);
-        }
-
-        button.danger-text {
-            color: #b91c1c;
-            border-color: #fca5a5;
-        }
-        button.danger-text:hover {
-            background-color: #fee2e2;
-        }
-
-        .main-card {
-            background-color: var(--panel-bg);
-            border: 1px solid var(--border-color);
-            border-radius: 10px;
-            padding: 20px;
-            flex-grow: 1;
-            display: flex;
-            flex-direction: column;
-            box-shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.05);
-        }
-
-        h2.project-title {
-            margin: 0 0 15px 0;
-            font-size: 1.5rem;
-            color: var(--text-color);
-        }
-
-        .logline-row {
-            margin-bottom: 20px;
-        }
-
-        .logline-row input[type="text"] {
-            width: 100%;
-            padding: 10px 14px;
-            border: 1px solid var(--border-color);
-            border-radius: 6px;
-            font-size: 0.95rem;
-            outline: none;
-            background: #f8fafc;
-            box-sizing: border-box;
-            color: var(--text-color);
-        }
-
-        .logline-row input[type="text"]:focus {
-            border-color: var(--accent-color);
-            background: #fff;
-            box-shadow: 0 0 0 2px rgba(14, 165, 233, 0.15);
-        }
-
-        .input-row {
-            display: flex;
-            gap: 10px;
-            margin-bottom: 20px;
-        }
-
-        .input-row input[type="text"] {
-            flex-grow: 1;
-            padding: 10px 14px;
-            border: 1px solid var(--border-color);
-            border-radius: 6px;
-            font-size: 0.95rem;
-            outline: none;
-            background: #fff;
-        }
-
-        .input-row input[type="text"]:focus {
-            border-color: var(--accent-color);
-            box-shadow: 0 0 0 2px rgba(14, 165, 233, 0.15);
-        }
-
-        .stripboard-container {
-            display: flex;
-            flex-direction: column;
-            gap: 8px;
-            flex-grow: 1;
-            min-height: 300px;
-            background: #f8fafc;
-            border: 1px solid var(--border-color);
-            border-radius: 8px;
-            padding: 15px;
-            overflow-y: auto;
-        }
-
-        .strip-wrapper {
-            display: flex;
-            flex-direction: column;
-            gap: 4px;
-        }
-
-        .strip-card {
-            background-color: #ffffff;
-            border: 1px solid var(--border-color);
-            border-left: 5px solid #fbcfe8;
-            border-radius: 4px;
-            padding: 10px 14px;
-            display: flex;
-            justify-content: space-between;
-            align-items: center;
-            box-sizing: border-box;
-            cursor: grab;
-            user-select: none;
-            transition: background 0.1s, box-shadow 0.1s;
-        }
-
-        .strip-card:hover {
-            background-color: #f1f5f9;
-        }
-
-        .strip-card.dragging {
-            opacity: 0.4;
-            cursor: grabbing;
-        }
-
-        .strip-card.selected {
-            background-color: #ecfdf5;
-            border-color: #10b981;
-            border-left-color: #10b981;
-        }
-
-        /* Divider styling */
-        .strip-card.divider {
-            background-color: #64748b;
-            border: none;
-            border-left: none;
-            padding: 0;
-            height: 6px;
-            min-height: 6px;
-            border-radius: 3px;
-            cursor: grab;
-        }
-        .strip-card.divider:hover {
-            background-color: #475569;
-        }
-        .strip-card.divider.selected {
-            background-color: #10b981;
-            border: none;
-        }
-
-        .strip-title {
-            font-weight: 500;
-            font-size: 0.95rem;
-            color: var(--text-color);
-            flex-grow: 1;
-        }
-
-        .strip-right {
-            display: flex;
-            align-items: center;
-            gap: 8px;
-            position: relative;
-        }
-
-        .action-btn {
-            background: none;
-            border: 1px solid var(--border-color);
-            border-radius: 4px;
-            padding: 4px 8px;
-            font-size: 0.85rem;
-            cursor: pointer;
-            box-shadow: none;
-        }
-
-        .action-btn:hover {
-            background-color: #e2e8f0;
-        }
-
-        .color-picker-popup {
-            display: none;
-            position: absolute;
-            right: 0;
-            top: 100%;
-            margin-top: 4px;
-            background: #ffffff;
-            border: 1px solid var(--border-color);
-            border-radius: 6px;
-            box-shadow: 0 4px 6px -1px rgba(0,0,0,0.1);
-            padding: 6px;
-            display: flex;
-            gap: 6px;
-            z-index: 10;
-        }
-
-        .color-picker-popup.hidden {
-            display: none;
-        }
-
-        .color-dot {
-            width: 20px;
-            height: 20px;
-            border-radius: 50%;
-            border: 1px solid var(--border-color);
-            cursor: pointer;
-            padding: 0;
-        }
-
-        .color-dot:hover {
-            transform: scale(1.1);
-        }
-
-        .strip-dialogue-panel {
-            display: none;
-            background: #f8fafc;
-            border: 1px dashed var(--border-color);
-            border-radius: 6px;
-            padding: 10px;
-            margin-left: 15px;
-        }
-
-        .strip-dialogue-panel.open {
-            display: block;
-        }
-
-        .strip-dialogue-panel textarea {
-            width: 100%;
-            height: 60px;
-            padding: 8px;
-            border: 1px solid var(--border-color);
-            border-radius: 4px;
-            font-family: inherit;
-            font-size: 0.85rem;
-            resize: vertical;
-            box-sizing: border-box;
-            outline: none;
-        }
-
-        .strip-dialogue-panel textarea:focus {
-            border-color: var(--accent-color);
-        }
-
-        .bottom-actions {
-            display: flex;
-            justify-content: space-between;
-            margin-top: 15px;
-        }
-
-        .empty-state {
-            text-align: center;
-            color: var(--text-muted);
-            padding: 40px;
-        }
-    </style>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Stripboard</title>
+<style>
+  :root{--bg:#f4f4f1;--card:#fff;--ink:#1c1c1a;--mute:#77776f;--line:#e0e0da;--accent:#2b59c3;--danger:#c0392b}
+  *{box-sizing:border-box}
+  body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.4 system-ui,-apple-system,Segoe UI,sans-serif}
+  header{position:sticky;top:0;z-index:5;display:flex;flex-wrap:wrap;gap:8px;align-items:center;padding:10px 16px;background:var(--card);border-bottom:1px solid var(--line)}
+  header .sp{flex:1}
+  button,select,input,textarea{font:inherit;color:inherit}
+  button{border:1px solid var(--line);background:var(--card);padding:6px 10px;border-radius:6px;cursor:pointer}
+  button:hover{background:#f0f0ec}
+  button.primary{background:var(--accent);border-color:var(--accent);color:#fff}
+  button.danger{background:var(--danger);border-color:var(--danger);color:#fff}
+  select{padding:6px 8px;border:1px solid var(--line);border-radius:6px;background:#fff;max-width:240px}
+  #status{font-size:12px;color:var(--mute)} #status.err{color:var(--danger)}
+  #backup{font-size:12px;color:var(--mute)} #backup.warn{color:#b26b00;font-weight:600}
+  main{max-width:760px;margin:0 auto;padding:20px 16px 80px}
+  h1{margin:8px 0 4px;font-size:26px}
+  #logline{width:100%;border:1px solid transparent;background:transparent;border-radius:6px;padding:6px 8px;color:var(--mute);font-style:italic;resize:vertical;min-height:34px}
+  #logline:hover,#logline:focus{border-color:var(--line);background:#fff;outline:none}
+  .add{display:flex;gap:8px;margin:16px 0}
+  .add input{flex:1;padding:9px 10px;border:1px solid var(--line);border-radius:6px}
+  .row{position:relative;padding:3px 0}
+  .row.dragging{opacity:.35}
+  .row.drop-before::before,.row.drop-after::after{content:"";position:absolute;left:0;right:0;height:3px;background:var(--accent);border-radius:2px}
+  .row.drop-before::before{top:-2px}.row.drop-after::after{bottom:-2px}
+  .strip{display:flex;align-items:center;gap:8px;background:var(--card);border:1px solid var(--line);border-left:8px solid var(--c,#fde047);border-radius:6px;padding:8px 10px}
+  .grip{cursor:grab;color:var(--mute);user-select:none}
+  .txt{flex:1;word-break:break-word;cursor:text}
+  .strip input.edit{flex:1;padding:4px 6px;border:1px solid var(--accent);border-radius:4px}
+  .ib{padding:3px 7px;font-size:14px;line-height:1}
+  .ib.on{background:#fff7d6}
+  .dot{width:20px;height:20px;border-radius:50%;border:2px solid #fff;box-shadow:0 0 0 1px var(--line);background:var(--c);padding:0}
+  .swatches{display:flex;gap:6px;margin:6px 0 2px 28px}
+  .swatches .dot{width:24px;height:24px}
+  .notes{width:100%;margin:6px 0 0;min-height:80px;padding:8px;border:1px solid var(--line);border-radius:6px;background:#fffef6;resize:vertical}
+  .divider{display:flex;align-items:center;gap:8px;padding:4px 0}
+  .divider .bar{flex:1;height:8px;background:#222;border-radius:3px}
+  .divider .grip{font-size:13px}
+  .empty{text-align:center;color:var(--mute);padding:60px 0}
+  footer{margin-top:28px;display:flex;gap:8px}
+  @media (max-width:600px){.ib{padding:7px 9px}.grip{display:none}main{padding:12px 10px 80px}#logline,.add input{font-size:16px}header button{padding:8px 10px}}
+  dialog{border:none;border-radius:10px;padding:20px;min-width:320px;box-shadow:0 10px 40px #0004}
+  dialog::backdrop{background:#0006}
+  dialog h3{margin:0 0 10px} dialog p{margin:0 0 12px;color:var(--mute)}
+  .dlg-in{width:100%;padding:8px;border:1px solid var(--line);border-radius:6px;margin-bottom:14px}
+  .dlg-btns{display:flex;justify-content:flex-end;gap:8px}
+</style>
 </head>
 <body>
+<header>
+  <select id="sel" aria-label="Project"></select>
+  <button id="bNew">+ Nieuw</button>
+  <button id="bRen">Hernoem</button>
+  <button id="bDel">Verwijder</button>
+  <span class="sp"></span>
+  <span id="backup"></span>
+  <button id="bExp">Export (JSON)</button>
+  <button id="bImp">Import</button>
+  <input type="file" id="file" accept=".json,application/json" hidden>
+  <span id="status"></span>
+  <button id="bAuth" hidden></button>
+</header>
+<main id="main"></main>
 
-    <header>
-        <div class="top-toolbar">
-            <div class="project-group">
-                <span>Film Project:</span>
-                <select id="projectSelect" onchange="switchProject(this.value)">
-                    <!-- Dynamisch -->
-                </select>
-            </div>
-            <button class="dark-btn" onclick="addNewProject()">+ Nieuw</button>
-            <button onclick="renameCurrentProject()">Hernoem</button>
-            <button class="danger-text" onclick="deleteCurrentProject()">Verwijder</button>
-        </div>
-    </header>
+<script>
+// ───────── CONFIG ─────────
+// Plak hier je Firebase web-config (uit Firebase Console → Project settings → Your apps).
+// Laat op null staan om alleen lokaal te werken (data blijft in je browser + JSON export).
+const FIREBASE_CONFIG = {
+  apiKey: "AIzaSyAoXqQbqO_bSaix921wjK4erDxjeG4ZNEg",
+  authDomain: "plotpoints-stripboard.firebaseapp.com",
+  projectId: "plotpoints-stripboard",
+  storageBucket: "plotpoints-stripboard.firebasestorage.app",
+  messagingSenderId: "242198898654",
+  appId: "1:242198898654:web:873b5b0d99464fcd849f4f"
+};
+/* voorbeeld:
+const FIREBASE_CONFIG = {
+  apiKey: "...", authDomain: "....firebaseapp.com", projectId: "...",
+  storageBucket: "...", messagingSenderId: "...", appId: "..."
+};
+*/
 
-    <main class="main-card">
-        <div>
-            <h2 id="mainProjectTitle" class="project-title">Mijn Eerste Film</h2>
-        </div>
+// ───────── helpers ─────────
+const $ = s => document.querySelector(s);
+const LS = 'stripboard.v2', LS_BK = 'stripboard.lastBackup';
+const COLORS = {yellow:'#fde047', green:'#86efac', blue:'#93c5fd', pink:'#fbcfe8'};
+const newId = () => Math.random().toString(36).slice(2, 10) + Date.now().toString(36).slice(-4);
+function h(tag, props = {}, ...kids) {
+  const e = document.createElement(tag);
+  for (const [k, v] of Object.entries(props)) {
+    if (k === 'class') e.className = v;
+    else if (k.startsWith('on')) e.addEventListener(k.slice(2), v);
+    else if (k === 'style') e.style.cssText = v;
+    else if (v !== false && v != null) e[k] = v;
+  }
+  kids.flat().forEach(c => e.append(c));
+  return e;
+}
+function ask(o) {
+  return new Promise(res => {
+    const inp = o.input ? h('input', {value: o.value || '', class: 'dlg-in'}) : null;
+    const d = h('dialog', {}, h('form', {method: 'dialog'},
+      h('h3', {}, o.title), o.text ? h('p', {}, o.text) : '', inp || '',
+      h('div', {class: 'dlg-btns'},
+        h('button', {type: 'button', onclick: () => d.close()}, 'Annuleer'),
+        h('button', {value: 'ok', class: o.danger ? 'danger' : 'primary'}, o.ok || 'OK'))));
+    d.addEventListener('close', () => { const ok = d.returnValue === 'ok'; d.remove(); res(ok ? (inp ? inp.value.trim() : true) : null); });
+    document.body.append(d); d.showModal(); inp && inp.select();
+  });
+}
 
-        <div class="logline-row">
-            <input type="text" id="projectLoglineInput" placeholder="Enter logline..." onblur="updateLogline(this.value)">
-        </div>
+// ───────── state (alleen data, géén UI-state) ─────────
+let state = (() => { try { const s = JSON.parse(localStorage.getItem(LS)); if (s && Array.isArray(s.projects)) return s; } catch {} return {projects: [], activeId: null}; })();
+const ui = {editing: null, notesOpen: new Set(), colorOpen: null, dragId: null};   // blijft lokaal in het geheugen
 
-        <div class="input-row">
-            <input type="text" id="newPlotInput" placeholder="Enter a one-sentence plot point..." onkeydown="if(event.key === 'Enter') addStrip()">
-            <button class="dark-btn" onclick="addStrip()">Add Strip</button>
-        </div>
+const findP = id => state.projects.find(p => p.id === id);
+const cur = () => findP(state.activeId) || state.projects[0] || null;
+function newProject(name) {
+  return {id: newId(), name, logline: '', updatedAt: Date.now(),
+    items: [1, 2, 3].map(() => ({id: newId(), type: 'divider'}))};
+}
+function normalize(p) {
+  return {id: p.id || newId(), name: p.name || p.title || 'Zonder titel', logline: p.logline || '', updatedAt: p.updatedAt || Date.now(),
+    items: (p.items || p.strips || []).map(it => ({
+      id: it.id || newId(),
+      type: (it.type === 'divider' || it.isDivider) ? 'divider' : 'strip',
+      text: it.text ?? it.title ?? it.content ?? '',
+      color: COLORS[it.color] ? it.color : (Object.entries(COLORS).find(([, v]) => v === it.color)?.[0] || 'yellow'),
+      notes: it.notes ?? it.dialogue ?? ''}))};
+}
+function saveLocal() {
+  try { localStorage.setItem(LS, JSON.stringify(state)); }
+  catch { setStatus('Lokaal opslaan mislukt — maak een export!', true); }
+}
+function persist(p) { if (p) p.updatedAt = Date.now(); saveLocal(); queueCloud(p ? p.id : null); }
 
-        <div id="stripboardContainer" class="stripboard-container" ondragover="event.preventDefault()">
-            <!-- Strips komen hier -->
-        </div>
-
-        <div class="bottom-actions">
-            <button class="danger-text" onclick="deleteSelectedStrips()">Delete Selected</button>
-            <button onclick="resetBoard()">Reset Board</button>
-        </div>
-    </main>
-
-    <!-- Firebase App & Firestore SDKs -->
-    <script type="module">
-        import { initializeApp } from "https://www.gstatic.com/firebasejs/10.8.0/firebase-app.js";
-        import { getFirestore, doc, setDoc, onSnapshot } from "https://www.gstatic.com/firebasejs/10.8.0/firebase-firestore.js";
-
-        const firebaseConfig = {
-            apiKey: "AIzaSyAoXqQbqO_bSaix921wjK4erDxjeG4ZNEg",
-            authDomain: "plotpoints-stripboard.firebaseapp.com",
-            projectId: "plotpoints-stripboard",
-            storageBucket: "plotpoints-stripboard.firebasestorage.app",
-            messagingSenderId: "242198898654",
-            appId: "1:242198898654:web:873b5b0d99464fcd849f4f",
-            measurementId: "G-75390QD1BN"
-        };
-
-        const firebaseApp = initializeApp(firebaseConfig);
-        const db = getFirestore(firebaseApp);
-        const docRef = doc(db, "stripboards", "mainData");
-
-        let appData = {
-            projects: [
-                {
-                    id: 1,
-                    title: "Mijn Eerste Film",
-                    logline: "",
-                    strips: [
-                        { id: 1, title: "", type: "divider", selected: false, colorMenuOpen: false },
-                        { id: 2, title: "", type: "divider", selected: false, colorMenuOpen: false },
-                        { id: 3, title: "", type: "divider", selected: false, colorMenuOpen: false },
-                        { id: 101, title: "HMO3", type: "strip", color: "#fbcfe8", selected: false, dialogue: "", dialogueOpen: false, colorMenuOpen: false },
-                        { id: 102, title: "HMO 2", type: "strip", color: "#fde047", selected: true, dialogue: "Idee: hier een spannende introductie.", dialogueOpen: false, colorMenuOpen: false },
-                        { id: 103, title: "HMO", type: "strip", color: "#86efac", selected: false, dialogue: "", dialogueOpen: false, colorMenuOpen: false },
-                        { id: 104, title: "fff", type: "strip", color: "#93c5fd", selected: false, dialogue: "", dialogueOpen: false, colorMenuOpen: false }
-                    ]
-                }
-            ]
-        };
-
-        let currentProjectId = 1;
-        let draggedIndex = null;
-        let isRemoteUpdate = false;
-
-        const customColors = [
-            { name: "Geel", value: "#fde047" },
-            { name: "Groen", value: "#86efac" },
-            { name: "Blauw", value: "#93c5fd" },
-            { name: "Lichtroze", value: "#fbcfe8" }
-        ];
-
-        // Luister direct naar wijzigingen in de Cloud (Realtime sync)
-        onSnapshot(docRef, (docSnap) => {
-            if (docSnap.exists()) {
-                const cloudData = docSnap.data();
-                if (cloudData && cloudData.projects) {
-                    isRemoteUpdate = true;
-                    appData = cloudData;
-                    // Zorg ervoor dat elke project-object een logline property heeft (voor migratie van oudere data)
-                    appData.projects.forEach(p => {
-                        if (p.logline === undefined) p.logline = "";
-                    });
-                    if (!appData.projects.some(p => p.id === currentProjectId)) {
-                        currentProjectId = appData.projects[0].id;
-                    }
-                    renderProjectDropdown();
-                    renderWorkspace();
-                    isRemoteUpdate = false;
-                }
-            } else {
-                saveToFirebase();
-            }
+// ───────── cloud sync (optioneel) ─────────
+let fb = null, user = null, unsub = null, timer = null;
+const dirty = new Set();
+function queueCloud(id) {
+  if (!fb || !user || !id) return;
+  dirty.add(id); clearTimeout(timer); timer = setTimeout(flush, 800);
+}
+async function flush() {
+  if (!fb || !user) return;
+  const ids = [...dirty]; dirty.clear();
+  for (const id of ids) {
+    const ref = fb.doc(fb.db, 'users', user.uid, 'projects', id), p = findP(id);
+    try { p ? await fb.setDoc(ref, p) : await fb.deleteDoc(ref); setStatus('Gesynchroniseerd · ' + user.email); }
+    catch (e) { dirty.add(id); setStatus('Sync-fout (' + (e.code || e.message) + ') — lokaal is veilig', true); }
+  }
+}
+function upsert(raw) {
+  const r = normalize(raw), i = state.projects.findIndex(p => p.id === r.id);
+  i < 0 ? state.projects.push(r) : (state.projects[i] = r);
+}
+async function initFirebase() {
+  const btn = $('#bAuth');
+  if (!FIREBASE_CONFIG) { setStatus('Alleen lokaal opgeslagen'); return; }
+  try {
+    const base = 'https://www.gstatic.com/firebasejs/10.8.0/';
+    const [app, auth, fs] = await Promise.all([import(base + 'firebase-app.js'), import(base + 'firebase-auth.js'), import(base + 'firebase-firestore.js')]);
+    const a = app.initializeApp(FIREBASE_CONFIG), authI = auth.getAuth(a);
+    fb = {...fs, db: fs.getFirestore(a),
+      signIn: () => auth.signInWithPopup(authI, new auth.GoogleAuthProvider()).catch(e =>
+        ['auth/popup-blocked', 'auth/operation-not-supported-in-this-environment'].includes(e.code)
+          ? auth.signInWithRedirect(authI, new auth.GoogleAuthProvider()) : Promise.reject(e)),
+      signOut: () => auth.signOut(authI)};
+    btn.hidden = false; btn.textContent = 'Inloggen met Google';
+    btn.onclick = () => user ? fb.signOut() : fb.signIn().catch(e => setStatus('Login mislukt: ' + e.code, true));
+    auth.onAuthStateChanged(authI, u => {
+      user = u; unsub && unsub(); unsub = null;
+      btn.textContent = u ? 'Uitloggen' : 'Inloggen met Google';
+      if (!u) { setStatus('Niet ingelogd — alleen lokaal opgeslagen'); return; }
+      setStatus('Synchroniseren…'); let first = true;
+      unsub = fb.onSnapshot(fb.collection(fb.db, 'users', u.uid, 'projects'), snap => {
+        if (first) {            // eerste sync: samenvoegen, nieuwste wint; lokaal-only projecten gaan omhoog
+          first = false; const remote = new Set();
+          snap.docs.forEach(d => { const r = d.data(), l = findP(d.id); remote.add(d.id);
+            if (!l || (r.updatedAt || 0) > (l.updatedAt || 0)) upsert({...r, id: d.id});
+            else if ((l.updatedAt || 0) > (r.updatedAt || 0)) queueCloud(l.id); });
+          state.projects.forEach(p => { if (!remote.has(p.id)) queueCloud(p.id); });
+        } else snap.docChanges().forEach(c => {
+          if (c.doc.metadata.hasPendingWrites) return;       // eigen schrijfactie, negeren
+          if (c.type === 'removed') state.projects = state.projects.filter(p => p.id !== c.doc.id);
+          else { const r = c.doc.data(), l = findP(c.doc.id); if (!l || (r.updatedAt || 0) > (l.updatedAt || 0)) upsert({...r, id: c.doc.id}); }
         });
+        saveLocal(); render(); setStatus('Gesynchroniseerd · ' + u.email);
+      }, err => setStatus('Sync-fout (' + err.code + ') — lokaal is veilig', true));
+    });
+  } catch (e) { setStatus('Firebase niet geladen — alleen lokaal', true); }
+}
+function setStatus(t, err) { const s = $('#status'); s.textContent = t; s.className = err ? 'err' : ''; }
 
-        window.saveToFirebase = async function() {
-            if (isRemoteUpdate) return;
-            try {
-                await setDoc(docRef, appData);
-            } catch (e) {
-                console.error("Fout bij opslaan in Firebase:", e);
-            }
-        }
+// ───────── acties ─────────
+async function addProject() {
+  const name = await ask({title: 'Nieuw project', input: true, value: '', ok: 'Maak aan'}); if (!name) return;
+  const p = newProject(name); state.projects.push(p); state.activeId = p.id; persist(p); render();
+}
+async function renameProject() {
+  const p = cur(); if (!p) return;
+  const name = await ask({title: 'Hernoem project', input: true, value: p.name, ok: 'Opslaan'}); if (!name) return;
+  p.name = name; persist(p); render();
+}
+async function deleteProject() {
+  const p = cur(); if (!p) return;
+  if (!await ask({title: 'Project verwijderen?', text: `“${p.name}” wordt definitief verwijderd. Maak eerst een export als je twijfelt.`, ok: 'Verwijder', danger: true})) return;
+  state.projects = state.projects.filter(x => x.id !== p.id); state.activeId = state.projects[0]?.id || null;
+  saveLocal(); queueCloud(p.id); render();
+}
+function addItem(type, text) {
+  const p = cur(); if (!p) return;
+  p.items.push(type === 'divider' ? {id: newId(), type} : {id: newId(), type, text, color: 'yellow', notes: ''});
+  persist(p); render();
+}
+function removeItem(id) { const p = cur(); p.items = p.items.filter(i => i.id !== id); persist(p); render(); }
+function moveItem(id, targetId, after) {
+  const p = cur(); if (id === targetId) return;
+  const it = p.items.find(i => i.id === id); p.items = p.items.filter(i => i.id !== id);
+  const t = p.items.findIndex(i => i.id === targetId); p.items.splice(t + (after ? 1 : 0), 0, it);
+  persist(p); render();
+}
+function nudge(id, d) {
+  const p = cur(), i = p.items.findIndex(x => x.id === id), j = i + d;
+  if (j < 0 || j >= p.items.length) return;
+  [p.items[i], p.items[j]] = [p.items[j], p.items[i]]; persist(p); render();
+}
+const arrows = id => [h('button', {class: 'ib', title: 'Omhoog', onclick: () => nudge(id, -1)}, '▲'), h('button', {class: 'ib', title: 'Omlaag', onclick: () => nudge(id, 1)}, '▼')];
+async function resetBoard() {
+  const p = cur(); if (!p) return;
+  if (!await ask({title: 'Board leegmaken?', text: 'Alle strips en scheidingsbalken van dit project worden gewist.', ok: 'Maak leeg', danger: true})) return;
+  p.items = []; persist(p); render();
+}
 
-        window.renderProjectDropdown = function() {
-            const select = document.getElementById('projectSelect');
-            select.innerHTML = '';
-            appData.projects.forEach(project => {
-                if (project.logline === undefined) project.logline = "";
-                const opt = document.createElement('option');
-                opt.value = project.id;
-                opt.innerText = project.title;
-                if (project.id === currentProjectId) opt.selected = true;
-                select.appendChild(opt);
-            });
-            const mainTitle = document.getElementById('mainProjectTitle');
-            const loglineInput = document.getElementById('projectLoglineInput');
-            const currentProj = getCurrentProject();
-            if (mainTitle && currentProj) mainTitle.innerText = currentProj.title;
-            if (loglineInput && currentProj) {
-                if (document.activeElement !== loglineInput) {
-                    loglineInput.value = currentProj.logline || "";
-                }
-            }
-        }
+// ───────── export / import ─────────
+function exportJSON() {
+  const data = JSON.stringify({version: 2, exportedAt: new Date().toISOString(), projects: state.projects}, null, 2);
+  const a = h('a', {href: URL.createObjectURL(new Blob([data], {type: 'application/json'})), download: `stripboard-backup-${new Date().toISOString().slice(0, 10)}.json`});
+  document.body.append(a); a.click(); a.remove();
+  localStorage.setItem(LS_BK, Date.now()); renderBackup();
+}
+async function importJSON(file) {
+  try {
+    const j = JSON.parse(await file.text()); const list = Array.isArray(j) ? j : (j.projects || []);
+    if (!list.length) throw 0;
+    list.forEach(raw => { const p = normalize(raw); if (findP(p.id)) p.id = newId(); p.updatedAt = Date.now(); state.projects.push(p); queueCloud(p.id); });
+    state.activeId = state.projects[state.projects.length - 1].id; saveLocal(); render();
+    setStatus(`${list.length} project(en) geïmporteerd`);
+  } catch { setStatus('Import mislukt: geen geldig backup-bestand', true); }
+}
+function renderBackup() {
+  const el = $('#backup'), t = +localStorage.getItem(LS_BK) || 0;
+  const days = t ? Math.floor((Date.now() - t) / 864e5) : null;
+  el.textContent = !state.projects.length ? '' : days === null ? 'Nog geen backup' : days === 0 ? 'Backup: vandaag' : `Backup: ${days}d geleden`;
+  el.className = (state.projects.length && (days === null || days > 14)) ? 'warn' : '';
+}
 
-        window.switchProject = function(id) {
-            currentProjectId = Number(id);
-            renderProjectDropdown();
-            renderWorkspace();
-        }
+// ───────── render ─────────
+function render() {
+  const p = cur(); if (p) state.activeId = p.id;
+  const sel = $('#sel'); sel.replaceChildren(...state.projects.map(x => h('option', {value: x.id, textContent: x.name, selected: x.id === state.activeId})));
+  sel.disabled = $('#bRen').disabled = $('#bDel').disabled = !p;
+  renderBackup();
+  const main = $('#main'); main.replaceChildren();
+  if (!p) { main.append(h('div', {class: 'empty'}, 'Nog geen projecten. Klik op “+ Nieuw” of importeer een backup.')); return; }
 
-        function getCurrentProject() {
-            let p = appData.projects.find(p => p.id === currentProjectId) || appData.projects[0];
-            if (p && p.logline === undefined) p.logline = "";
-            return p;
-        }
+  const logline = h('textarea', {id: 'logline', rows: 1, placeholder: 'Logline…', value: p.logline,
+    oninput: e => { p.logline = e.target.value; persist(p); }});
+  const input = h('input', {placeholder: 'Eén zin voor een plotpunt, Enter om toe te voegen…',
+    onkeydown: e => { if (e.key === 'Enter' && input.value.trim()) { addItem('strip', input.value.trim()); } }});
+  main.append(h('h1', {}, p.name), logline,
+    h('div', {class: 'add'}, input,
+      h('button', {class: 'primary', onclick: () => input.value.trim() && addItem('strip', input.value.trim())}, 'Strip toevoegen'),
+      h('button', {onclick: () => addItem('divider')}, '+ Scheidingsbalk')),
+    ...p.items.map(it => rowFor(p, it)),
+    h('footer', {}, h('button', {onclick: resetBoard}, 'Board leegmaken')));
+  if (ui.editing) main.querySelector('input.edit')?.focus();
+  else if (document.activeElement === document.body) input.focus();
+}
+function rowFor(p, it) {
+  const row = h('div', {class: 'row', draggable: true});
+  row.addEventListener('dragstart', e => { ui.dragId = it.id; e.dataTransfer.effectAllowed = 'move'; e.dataTransfer.setData('text/plain', it.id); row.classList.add('dragging'); });
+  row.addEventListener('dragend', () => { ui.dragId = null; clearInd(); row.classList.remove('dragging'); });
+  row.addEventListener('dragover', e => {
+    if (!ui.dragId) return; e.preventDefault(); const r = row.getBoundingClientRect();
+    row._after = e.clientY > r.top + r.height / 2; clearInd(); row.classList.add(row._after ? 'drop-after' : 'drop-before');
+  });
+  row.addEventListener('drop', e => { e.preventDefault(); const id = ui.dragId; clearInd(); ui.dragId = null; if (id) moveItem(id, it.id, row._after); });
 
-        window.updateLogline = function(text) {
-            const project = getCurrentProject();
-            if (project && project.logline !== text) {
-                project.logline = text;
-                saveToFirebase();
-            }
-        }
+  if (it.type === 'divider') {
+    row.append(h('div', {class: 'divider'}, h('span', {class: 'grip', textContent: '⠿'}), h('div', {class: 'bar'}), ...arrows(it.id),
+      h('button', {class: 'ib', title: 'Verwijder scheidingsbalk', onclick: () => removeItem(it.id)}, '×')));
+    return row;
+  }
+  const c = COLORS[it.color] || COLORS.yellow;
+  const commit = v => { v = v.trim(); ui.editing = null; if (v) { it.text = v; persist(p); } render(); };
+  const text = ui.editing === it.id
+    ? h('input', {class: 'edit', value: it.text,
+        onkeydown: e => { if (e.key === 'Enter') commit(e.target.value); if (e.key === 'Escape') { ui.editing = null; render(); } },
+        onblur: e => ui.editing === it.id && commit(e.target.value)})
+    : h('span', {class: 'txt', title: 'Dubbelklik om te bewerken', textContent: it.text, ondblclick: () => { ui.editing = it.id; render(); }});
+  row.append(h('div', {class: 'strip', style: `--c:${c}`},
+    h('span', {class: 'grip', textContent: '⠿'}), text,
+    h('button', {class: 'dot', title: 'Kies kleur', onclick: () => { ui.colorOpen = ui.colorOpen === it.id ? null : it.id; render(); }}),
+    h('button', {class: 'ib' + (it.notes ? ' on' : ''), title: 'Dialoog / notities',
+      onclick: () => { ui.notesOpen.has(it.id) ? ui.notesOpen.delete(it.id) : ui.notesOpen.add(it.id); render(); }}, '✒️'),
+    ...arrows(it.id),
+    h('button', {class: 'ib', title: 'Verwijder strip', onclick: () => removeItem(it.id)}, '×')));
+  if (ui.colorOpen === it.id) row.append(h('div', {class: 'swatches'},
+    ...Object.entries(COLORS).map(([k, v]) => h('button', {class: 'dot', style: `--c:${v}`, title: k,
+      onclick: () => { it.color = k; ui.colorOpen = null; persist(p); render(); }}))));
+  if (ui.notesOpen.has(it.id)) row.append(h('textarea', {class: 'notes', placeholder: 'Dialoog, scène-ideeën…', value: it.notes || '',
+    oninput: e => { it.notes = e.target.value; persist(p); }}));
+  return row;
+}
+function clearInd() { document.querySelectorAll('.drop-before,.drop-after').forEach(e => e.classList.remove('drop-before', 'drop-after')); }
 
-        window.renderWorkspace = function() {
-            const project = getCurrentProject();
-            const container = document.getElementById('stripboardContainer');
-            container.innerHTML = '';
-
-            if (!project || project.strips.length === 0) {
-                container.innerHTML = `<div class="empty-state">Geen items gevonden. Voeg er een toe hierboven.</div>`;
-                return;
-            }
-
-            project.strips.forEach((strip, index) => {
-                const wrapper = document.createElement('div');
-                wrapper.className = 'strip-wrapper';
-
-                const card = document.createElement('div');
-                card.draggable = true;
-                card.dataset.index = index;
-
-                card.addEventListener('dragstart', handleDragStart);
-                card.addEventListener('dragover', handleDragOver);
-                card.addEventListener('drop', handleDrop);
-                card.addEventListener('dragend', handleDragEnd);
-
-                if (strip.type === 'divider') {
-                    card.className = `strip-card divider ${strip.selected ? 'selected' : ''}`;
-                    card.addEventListener('click', (e) => {
-                        strip.selected = !strip.selected;
-                        saveToFirebase();
-                        renderWorkspace();
-                    });
-                    card.addEventListener('contextmenu', (e) => {
-                        e.preventDefault();
-                        if (confirm(`Weet je zeker dat je deze divider wilt verwijderen?`)) {
-                            deleteStrip(strip.id);
-                        }
-                    });
-                } else {
-                    card.className = `strip-card ${strip.selected ? 'selected' : ''}`;
-                    card.style.borderLeftColor = strip.color || '#fbcfe8';
-
-                    card.addEventListener('click', (e) => {
-                        if (e.target.tagName === 'INPUT' || e.target.tagName === 'BUTTON' || e.target.closest('.color-picker-popup')) return;
-                        strip.selected = !strip.selected;
-                        saveToFirebase();
-                        renderWorkspace();
-                    });
-
-                    card.addEventListener('dblclick', () => {
-                        editStrip(strip.id);
-                    });
-
-                    card.addEventListener('contextmenu', (e) => {
-                        e.preventDefault();
-                        if (confirm(`Weet je zeker dat je "${strip.title}" wilt verwijderen?`)) {
-                            deleteStrip(strip.id);
-                        }
-                    });
-
-                    let colorDotsHtml = customColors.map(c => 
-                        `<button class="color-dot" style="background-color: ${c.value};" title="${c.name}" onclick="setStripColor(${strip.id}, '${c.value}')"></button>`
-                    ).join('');
-
-                    card.innerHTML = `
-                        <div class="strip-title">${escapeHtml(strip.title)}</div>
-                        <div class="strip-right">
-                            <button class="action-btn" title="Dialoog / ideeën" onclick="toggleDialogue(${strip.id})">✒️</button>
-                            <button class="action-btn" title="Kies kleur" onclick="toggleColorMenu(${strip.id})" style="background-color: ${strip.color || '#fbcfe8'}; width: 24px; height: 24px; padding: 0; border-radius: 50%;"></button>
-                            <div class="color-picker-popup ${strip.colorMenuOpen ? '' : 'hidden'}">
-                                ${colorDotsHtml}
-                            </div>
-                        </div>
-                    `;
-
-                    const dialoguePanel = document.createElement('div');
-                    dialoguePanel.id = `dialogue-panel-${strip.id}`;
-                    dialoguePanel.className = `strip-dialogue-panel ${strip.dialogueOpen ? 'open' : ''}`;
-                    dialoguePanel.innerHTML = `
-                        <textarea placeholder="Typ hier je dialoog of ideeën..." onblur="updateDialogue(${strip.id}, this.value)">${escapeHtml(strip.dialogue || '')}</textarea>
-                    `;
-                    wrapper.appendChild(card);
-                    wrapper.appendChild(dialoguePanel);
-                    container.appendChild(wrapper);
-                    return;
-                }
-
-                wrapper.appendChild(card);
-                container.appendChild(wrapper);
-            });
-        }
-
-        window.toggleDialogue = function(id) {
-            const project = getCurrentProject();
-            const strip = project.strips.find(s => s.id === id);
-            if (strip) {
-                strip.dialogueOpen = !strip.dialogueOpen;
-                saveToFirebase();
-                renderWorkspace();
-            }
-        }
-
-        window.toggleColorMenu = function(id) {
-            const project = getCurrentProject();
-            project.strips.forEach(s => {
-                if (s.id === id) {
-                    s.colorMenuOpen = !s.colorMenuOpen;
-                } else {
-                    s.colorMenuOpen = false;
-                }
-            });
-            renderWorkspace();
-        }
-
-        window.setStripColor = function(id, color) {
-            const project = getCurrentProject();
-            const strip = project.strips.find(s => s.id === id);
-            if (strip) {
-                strip.color = color;
-                strip.colorMenuOpen = false;
-                saveToFirebase();
-                renderWorkspace();
-            }
-        }
-
-        window.updateDialogue = function(id, text) {
-            const project = getCurrentProject();
-            const strip = project.strips.find(s => s.id === id);
-            if (strip && strip.dialogue !== text) {
-                strip.dialogue = text;
-                saveToFirebase();
-            }
-        }
-
-        window.addStrip = function() {
-            const input = document.getElementById('newPlotInput');
-            const text = input.value.trim();
-            if (!text) return;
-
-            const project = getCurrentProject();
-            project.strips.push({
-                id: Date.now(),
-                title: text,
-                type: "strip",
-                color: "#fbcfe8",
-                selected: false,
-                dialogue: "",
-                dialogueOpen: false,
-                colorMenuOpen: false
-            });
-
-            input.value = '';
-            saveToFirebase();
-            renderWorkspace();
-        }
-
-        window.editStrip = function(id) {
-            const project = getCurrentProject();
-            const strip = project.strips.find(s => s.id === id);
-            if (!strip || strip.type === 'divider') return;
-
-            const newText = prompt("Bewerk plotpoint:", strip.title);
-            if (newText !== null && newText.trim() !== "") {
-                strip.title = newText.trim();
-                saveToFirebase();
-                renderWorkspace();
-            }
-        }
-
-        window.deleteStrip = function(id) {
-            const project = getCurrentProject();
-            project.strips = project.strips.filter(s => s.id !== id);
-            saveToFirebase();
-            renderWorkspace();
-        }
-
-        window.deleteSelectedStrips = function() {
-            const project = getCurrentProject();
-            project.strips = project.strips.filter(s => !s.selected);
-            saveToFirebase();
-            renderWorkspace();
-        }
-
-        window.resetBoard = function() {
-            if (confirm("Weet je zeker dat je het bord wilt legen?")) {
-                const project = getCurrentProject();
-                project.strips = [];
-                saveToFirebase();
-                renderWorkspace();
-            }
-        }
-
-        function handleDragStart(e) {
-            draggedIndex = Number(this.dataset.index);
-            this.classList.add('dragging');
-        }
-
-        function handleDragOver(e) {
-            e.preventDefault();
-        }
-
-        function handleDrop(e) {
-            e.preventDefault();
-            if (draggedIndex === null) return;
-
-            const rect = this.getBoundingClientRect();
-            const midpoint = rect.top + rect.height / 2;
-            let targetIndex = Number(this.dataset.index);
-
-            if (e.clientY > midpoint) {
-                targetIndex += 1;
-            }
-
-            const project = getCurrentProject();
-            const movedItem = project.strips.splice(draggedIndex, 1)[0];
-
-            if (draggedIndex < targetIndex) {
-                targetIndex -= 1;
-            }
-
-            project.strips.splice(targetIndex, 0, movedItem);
-
-            saveToFirebase();
-            renderWorkspace();
-        }
-
-        function handleDragEnd() {
-            this.classList.remove('dragging');
-            draggedIndex = null;
-        }
-
-        window.addNewProject = function() {
-            const title = prompt("Naam van het nieuwe filmproject:", "Nieuw Project");
-            if (!title) return;
-
-            const newId = Date.now();
-            appData.projects.push({
-                id: newId,
-                title: title.trim(),
-                logline: "",
-                strips: [
-                    { id: Date.now() + 1, title: "", type: "divider", selected: false, colorMenuOpen: false },
-                    { id: Date.now() + 2, title: "", type: "divider", selected: false, colorMenuOpen: false },
-                    { id: Date.now() + 3, title: "", type: "divider", selected: false, colorMenuOpen: false }
-                ]
-            });
-
-            currentProjectId = newId;
-            saveToFirebase();
-            renderProjectDropdown();
-            renderWorkspace();
-        }
-
-        window.renameCurrentProject = function() {
-            const project = getCurrentProject();
-            const newTitle = prompt("Hernoem filmproject:", project.title);
-            if (newTitle && newTitle.trim() !== "") {
-                project.title = newTitle.trim();
-                saveToFirebase();
-                renderProjectDropdown();
-            }
-        }
-
-        window.deleteCurrentProject = function() {
-            if (appData.projects.length <= 1) {
-                alert("Je kunt het laatste project niet verwijderen.");
-                return;
-            }
-            if (confirm("Weet je zeker dat je dit hele project wilt verwijderen?")) {
-                appData.projects = appData.projects.filter(p => p.id !== currentProjectId);
-                currentProjectId = appData.projects[0].id;
-                saveToFirebase();
-                renderProjectDropdown();
-                renderWorkspace();
-            }
-        }
-
-        function escapeHtml(str) {
-            if (!str) return '';
-            return str.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;").replace(/'/g, "&#039;");
-        }
-
-        document.addEventListener('click', (e) => {
-            if (!e.target.closest('.strip-right')) {
-                const project = getCurrentProject();
-                let changed = false;
-                project.strips.forEach(s => {
-                    if (s.colorMenuOpen) {
-                        s.colorMenuOpen = false;
-                        changed = true;
-                    }
-                });
-                if (changed) renderWorkspace();
-            }
-        });
-    </script>
+// ───────── init ─────────
+$('#sel').onchange = e => { state.activeId = e.target.value; saveLocal(); render(); };
+$('#bNew').onclick = addProject; $('#bRen').onclick = renameProject; $('#bDel').onclick = deleteProject;
+$('#bExp').onclick = exportJSON; $('#bImp').onclick = () => $('#file').click();
+$('#file').onchange = e => { e.target.files[0] && importJSON(e.target.files[0]); e.target.value = ''; };
+render(); initFirebase();
+</script>
 </body>
 </html>
