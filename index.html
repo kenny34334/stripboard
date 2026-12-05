@@ -263,6 +263,7 @@ function renderBackup() {
 
 // ───────── render ─────────
 function render() {
+  const scrollPos = window.scrollY;   // onthoud waar je bent
   const p = cur(); if (p) state.activeId = p.id;
   const sel = $('#sel'); sel.replaceChildren(...state.projects.map(x => h('option', {value: x.id, textContent: x.name, selected: x.id === state.activeId})));
   sel.disabled = $('#bRen').disabled = $('#bDel').disabled = !p;
@@ -280,8 +281,9 @@ function render() {
       h('button', {onclick: () => addItem('divider')}, '+ Scheidingsbalk')),
     ...p.items.map(it => rowFor(p, it)),
     h('footer', {}, h('button', {onclick: resetBoard}, 'Board leegmaken')));
-  if (ui.editing) main.querySelector('input.edit')?.focus();
-  else if (document.activeElement === document.body) input.focus();
+  if (ui.editing) main.querySelector('input.edit')?.focus({preventScroll: true});
+  else if (document.activeElement === document.body) input.focus({preventScroll: true});
+  window.scrollTo(0, scrollPos);
 }
 function rowFor(p, it) {
   const row = h('div', {class: 'row', draggable: true});
@@ -322,7 +324,7 @@ function rowFor(p, it) {
 function clearInd() { document.querySelectorAll('.drop-before,.drop-after').forEach(e => e.classList.remove('drop-before', 'drop-after')); }
 
 // ───────── init ─────────
-$('#sel').onchange = e => { state.activeId = e.target.value; saveLocal(); render(); };
+$('#sel').onchange = e => { state.activeId = e.target.value; saveLocal(); render(); window.scrollTo(0, 0); };
 $('#bNew').onclick = addProject; $('#bRen').onclick = renameProject; $('#bDel').onclick = deleteProject;
 $('#bExp').onclick = exportJSON; $('#bImp').onclick = () => $('#file').click();
 $('#file').onchange = e => { e.target.files[0] && importJSON(e.target.files[0]); e.target.value = ''; };
