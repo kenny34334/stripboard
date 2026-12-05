@@ -46,6 +46,11 @@
   .panel:first-of-type{margin-top:28px}
   .panel summary{padding:10px 12px;cursor:pointer;font-weight:600;user-select:none}
   .panel textarea{display:block;width:calc(100% - 20px);margin:0 10px 10px;min-height:160px;padding:8px;border:1px solid var(--line);border-radius:6px;background:#fffef6;resize:vertical}
+  .thumbs{display:flex;gap:8px;overflow-x:auto;margin:6px 0 2px;padding:4px 0}
+  .thumb{position:relative;flex:0 0 128px;height:72px}
+  .thumb img{width:100%;height:100%;object-fit:cover;border-radius:5px;border:1px solid var(--line)}
+  .thumb button{position:absolute;top:3px;right:3px;padding:0 6px;line-height:18px}
+  .thumb-add{flex:0 0 128px;height:72px;border:2px dashed var(--line);font-size:22px;color:var(--mute)}
   footer{margin-top:28px;display:flex;gap:8px}
   @media (max-width:600px){.ib{padding:7px 9px}.grip{display:none}main{padding:12px 10px 80px}#logline,.add input{font-size:16px}header button{padding:8px 10px}}
   dialog{border:none;border-radius:10px;padding:20px;min-width:320px;box-shadow:0 10px 40px #0004}
@@ -61,6 +66,7 @@
   <button id="bNew">+ Nieuw</button>
   <button id="bRen">Hernoem</button>
   <button id="bDel">Verwijder</button>
+  <button id="bVis"></button>
   <span class="sp"></span>
   <span id="backup"></span>
   <button id="bExp">Export (JSON)</button>
@@ -94,6 +100,7 @@ const FIREBASE_CONFIG = {
 const $ = s => document.querySelector(s);
 const LS = 'stripboard.v2', LS_BK = 'stripboard.lastBackup';
 const COLORS = {yellow:'#fde047', green:'#86efac', blue:'#93c5fd', pink:'#fbcfe8'};
+const MAX_VISUALS = 4, MAX_PROJECT_SIZE = 950000;   // Firestore: max ca. 1 MB per project
 const newId = () => Math.random().toString(36).slice(2, 10) + Date.now().toString(36).slice(-4);
 function h(tag, props = {}, ...kids) {
   const e = document.createElement(tag);
@@ -103,7 +110,7 @@ function h(tag, props = {}, ...kids) {
     else if (k === 'style') e.style.cssText = v;
     else if (v !== false && v != null) e[k] = v;
   }
-  kids.flat().forEach(c => e.append(c));
+  kids.flat(Infinity).forEach(c => e.append(c));
   return e;
 }
 function ask(o) {
@@ -121,7 +128,7 @@ function ask(o) {
 
 // ───────── state (alleen data, géén UI-state) ─────────
 let state = (() => { try { const s = JSON.parse(localStorage.getItem(LS)); if (s && Array.isArray(s.projects)) return s; } catch {} return {projects: [], activeId: null}; })();
-const ui = {editing: null, notesOpen: new Set(), panelsOpen: new Set(), colorOpen: null, dragId: null};   // blijft lokaal in het geheugen
+const ui = {editing: null, notesOpen: new Set(), panelsOpen: new Set(), visOpen: new Set(), colorOpen: null, dragId: null};   // blijft lokaal in het geheugen
 
 const findP = id => state.projects.find(p => p.id === id);
 const cur = () => findP(state.activeId) || state.projects[0] || null;
@@ -136,7 +143,8 @@ function normalize(p) {
       type: (it.type === 'divider' || it.isDivider) ? 'divider' : 'strip',
       text: it.text ?? it.title ?? it.content ?? '',
       color: COLORS[it.color] ? it.color : (Object.entries(COLORS).find(([, v]) => v === it.color)?.[0] || 'yellow'),
-      notes: it.notes ?? it.dialogue ?? ''}))};
+      notes: it.notes ?? it.dialogue ?? '',
+      visuals: (it.visuals || []).filter(v => String(v).startsWith('data:image/')).slice(0, MAX_VISUALS)}))};
 }
 function saveLocal() {
   try { localStorage.setItem(LS, JSON.stringify(state)); }
@@ -272,6 +280,12 @@ function render() {
   const sel = $('#sel'); sel.replaceChildren(...state.projects.map(x => h('option', {value: x.id, textContent: x.name, selected: x.id === state.activeId})));
   sel.disabled = $('#bRen').disabled = $('#bDel').disabled = !p;
   renderBackup();
+  const ids = (p?.items || []).filter(i => i.type !== 'divider').map(i => i.id);
+  const allOpen = ids.length > 0 && ids.every(id => ui.visOpen.has(id));
+  $('#bVis').textContent = allOpen ? '🖼️ Verberg alle visuals' : '🖼️ Toon alle visuals';
+  $('#bVis').className = allOpen ? 'primary' : '';
+  $('#bVis').disabled = !ids.length;
+  $('#bVis').onclick = () => { ids.forEach(id => allOpen ? ui.visOpen.delete(id) : ui.visOpen.add(id)); render(); };
   const main = $('#main'); main.replaceChildren();
   if (!p) { main.append(h('div', {class: 'empty'}, 'Nog geen projecten. Klik op “+ Nieuw” of importeer een backup.')); return; }
 
@@ -327,14 +341,45 @@ function rowFor(p, it) {
     h('button', {class: 'dot', title: 'Kies kleur', onclick: () => { ui.colorOpen = ui.colorOpen === it.id ? null : it.id; render(); }}),
     h('button', {class: 'ib' + (it.notes ? ' on' : ''), title: 'Dialoog / notities',
       onclick: () => { ui.notesOpen.has(it.id) ? ui.notesOpen.delete(it.id) : ui.notesOpen.add(it.id); render(); }}, '✒️'),
+    h('button', {class: 'ib' + (it.visuals?.length ? ' on' : ''), title: 'Visuals',
+      onclick: () => { ui.visOpen.has(it.id) ? ui.visOpen.delete(it.id) : ui.visOpen.add(it.id); render(); }}, '🖼️'),
     ...arrows(it.id),
     h('button', {class: 'ib', title: 'Verwijder strip', onclick: () => removeItem(it.id)}, '×')));
   if (ui.colorOpen === it.id) row.append(h('div', {class: 'swatches'},
     ...Object.entries(COLORS).map(([k, v]) => h('button', {class: 'dot', style: `--c:${v}`, title: k,
       onclick: () => { it.color = k; ui.colorOpen = null; persist(p); render(); }}))));
+  if (ui.visOpen.has(it.id)) row.append(thumbRow(p, it));
   if (ui.notesOpen.has(it.id)) row.append(h('textarea', {class: 'notes', placeholder: 'Dialoog, scène-ideeën…', value: it.notes || '',
     oninput: e => { it.notes = e.target.value; persist(p); }}));
   return row;
+}
+// visuals: kleine kopieën (256×144) die in het project zelf worden opgeslagen
+async function shrink(file) {
+  const img = await createImageBitmap(file), c = h('canvas', {width: 256, height: 144}), g = c.getContext('2d');
+  const k = Math.max(c.width / img.width, c.height / img.height), w = img.width * k, hh = img.height * k;
+  g.fillStyle = '#fff'; g.fillRect(0, 0, c.width, c.height);
+  g.drawImage(img, (c.width - w) / 2, (c.height - hh) / 2, w, hh);
+  return c.toDataURL('image/jpeg', 0.75);
+}
+async function addVisuals(pid, itemId, files) {
+  for (const file of files) {
+    let src;
+    try { src = await shrink(file); } catch { setStatus('Dit bestand kan niet gelezen worden: gebruik JPG of PNG', true); continue; }
+    const p = findP(pid), it = p?.items.find(i => i.id === itemId);
+    if (!it || (it.visuals || []).length >= MAX_VISUALS) break;
+    if (new Blob([JSON.stringify(p)]).size + src.length > MAX_PROJECT_SIZE) { setStatus('Dit project zit vol: verwijder eerst een paar visuals', true); break; }
+    it.visuals = [...(it.visuals || []), src]; persist(p);
+  }
+  render();
+}
+function thumbRow(p, it) {
+  const list = it.visuals || [];
+  const pick = h('input', {type: 'file', accept: 'image/*', multiple: true, hidden: true,
+    onchange: e => addVisuals(p.id, it.id, [...e.target.files])});
+  return h('div', {class: 'thumbs'},
+    list.map((src, i) => h('div', {class: 'thumb'}, h('img', {src, alt: 'Visual ' + (i + 1), draggable: false}),
+      h('button', {title: 'Verwijder visual', onclick: () => { it.visuals = list.filter((_, j) => j !== i); persist(p); render(); }}, '×'))),
+    list.length < MAX_VISUALS ? [h('button', {class: 'thumb-add', title: 'Voeg visuals toe', onclick: () => pick.click()}, '+'), pick] : []);
 }
 function clearInd() { document.querySelectorAll('.drop-before,.drop-after').forEach(e => e.classList.remove('drop-before', 'drop-after')); }
 
