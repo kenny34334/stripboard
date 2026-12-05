@@ -42,6 +42,10 @@
   .divider .bar{flex:1;height:8px;background:#222;border-radius:3px}
   .divider .grip{font-size:13px}
   .empty{text-align:center;color:var(--mute);padding:60px 0}
+  .panel{margin-top:12px;background:var(--card);border:1px solid var(--line);border-radius:6px}
+  .panel:first-of-type{margin-top:28px}
+  .panel summary{padding:10px 12px;cursor:pointer;font-weight:600;user-select:none}
+  .panel textarea{display:block;width:calc(100% - 20px);margin:0 10px 10px;min-height:160px;padding:8px;border:1px solid var(--line);border-radius:6px;background:#fffef6;resize:vertical}
   footer{margin-top:28px;display:flex;gap:8px}
   @media (max-width:600px){.ib{padding:7px 9px}.grip{display:none}main{padding:12px 10px 80px}#logline,.add input{font-size:16px}header button{padding:8px 10px}}
   dialog{border:none;border-radius:10px;padding:20px;min-width:320px;box-shadow:0 10px 40px #0004}
@@ -117,16 +121,16 @@ function ask(o) {
 
 // ───────── state (alleen data, géén UI-state) ─────────
 let state = (() => { try { const s = JSON.parse(localStorage.getItem(LS)); if (s && Array.isArray(s.projects)) return s; } catch {} return {projects: [], activeId: null}; })();
-const ui = {editing: null, notesOpen: new Set(), colorOpen: null, dragId: null};   // blijft lokaal in het geheugen
+const ui = {editing: null, notesOpen: new Set(), panelsOpen: new Set(), colorOpen: null, dragId: null};   // blijft lokaal in het geheugen
 
 const findP = id => state.projects.find(p => p.id === id);
 const cur = () => findP(state.activeId) || state.projects[0] || null;
 function newProject(name) {
-  return {id: newId(), name, logline: '', updatedAt: Date.now(),
+  return {id: newId(), name, logline: '', filmNotes: '', dialogNotes: '', updatedAt: Date.now(),
     items: [1, 2, 3].map(() => ({id: newId(), type: 'divider'}))};
 }
 function normalize(p) {
-  return {id: p.id || newId(), name: p.name || p.title || 'Zonder titel', logline: p.logline || '', updatedAt: p.updatedAt || Date.now(),
+  return {id: p.id || newId(), name: p.name || p.title || 'Zonder titel', logline: p.logline || '', filmNotes: p.filmNotes || '', dialogNotes: p.dialogNotes || '', updatedAt: p.updatedAt || Date.now(),
     items: (p.items || p.strips || []).map(it => ({
       id: it.id || newId(),
       type: (it.type === 'divider' || it.isDivider) ? 'divider' : 'strip',
@@ -280,10 +284,21 @@ function render() {
       h('button', {class: 'primary', onclick: () => input.value.trim() && addItem('strip', input.value.trim())}, 'Strip toevoegen'),
       h('button', {onclick: () => addItem('divider')}, '+ Scheidingsbalk')),
     ...p.items.map(it => rowFor(p, it)),
+    panel(p, 'filmNotes', 'Algemene filmnotities'),
+    panel(p, 'dialogNotes', 'Dialoognotities'),
     h('footer', {}, h('button', {onclick: resetBoard}, 'Board leegmaken')));
   if (ui.editing) main.querySelector('input.edit')?.focus({preventScroll: true});
   else if (document.activeElement === document.body) input.focus({preventScroll: true});
   window.scrollTo(0, scrollPos);
+}
+// uitklapbaar notitieblok onderaan, per project
+function panel(p, key, title) {
+  const d = h('details', {class: 'panel', open: ui.panelsOpen.has(key)},
+    h('summary', {}, title),
+    h('textarea', {placeholder: title + '…', value: p[key] || '',
+      oninput: e => { p[key] = e.target.value; persist(p); }}));
+  d.addEventListener('toggle', () => d.open ? ui.panelsOpen.add(key) : ui.panelsOpen.delete(key));
+  return d;
 }
 function rowFor(p, it) {
   const row = h('div', {class: 'row', draggable: true});
