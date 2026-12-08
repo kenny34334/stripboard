@@ -29,10 +29,10 @@
   .row.dragging{opacity:.35}
   .row.drop-before::before,.row.drop-after::after{content:"";position:absolute;left:0;right:0;height:3px;background:var(--accent);border-radius:2px}
   .row.drop-before::before{top:-2px}.row.drop-after::after{bottom:-2px}
-  .strip{display:flex;align-items:center;gap:8px;background:var(--card);border:1px solid var(--line);border-left:8px solid var(--c,#fde047);border-radius:6px;padding:8px 10px}
+  .strip{display:flex;align-items:center;gap:8px;background:var(--c,#fde047);border:1px solid var(--b,#eab308);border-radius:6px;padding:8px 10px}
   .grip{cursor:grab;color:var(--mute);user-select:none}
   .txt{flex:1;word-break:break-word;cursor:text}
-  .strip input.edit{flex:1;padding:4px 6px;border:1px solid var(--accent);border-radius:4px}
+  .strip input.edit{flex:1;padding:4px 6px;background:#fff;border:1px solid var(--accent);border-radius:4px}
   .ib{padding:3px 7px;font-size:14px;line-height:1}
   .ib.on{background:#fff7d6}
   .dot{width:20px;height:20px;border-radius:50%;border:2px solid #fff;box-shadow:0 0 0 1px var(--line);background:var(--c);padding:0}
@@ -100,8 +100,15 @@ const FIREBASE_CONFIG = {
 // ───────── helpers ─────────
 const $ = s => document.querySelector(s);
 const LS = 'stripboard.v2', LS_BK = 'stripboard.lastBackup';
-const ACT_COLORS = ['#fde047', '#fbcfe8', '#93c5fd']; // Geel (Akte 1), Roze (Akte 2), Blauw (Akte 3)
-const MANUAL_COLORS = {green: '#86efac', red: '#fca5a5'};
+const ACT_COLORS = [
+  {bg: '#fde047', border: '#eab308'}, // Geel (Akte 1)
+  {bg: '#fbcfe8', border: '#f472b6'}, // Roze (Akte 2)
+  {bg: '#93c5fd', border: '#60a5fa'}  // Blauw (Akte 3)
+];
+const MANUAL_COLORS = {
+  green: {bg: '#86efac', border: '#4ade80'},
+  red:   {bg: '#f87171', border: '#ef4444'}
+};
 const COLOR_LABELS = {green: 'Groen', red: 'Rood'};
 const MAX_VISUALS = 4, MAX_PROJECT_SIZE = 950000;   // Firestore: max ca. 1 MB per project
 const newId = () => Math.random().toString(36).slice(2, 10) + Date.now().toString(36).slice(-4);
@@ -364,14 +371,14 @@ function rowFor(p, it, actIdx = 0) {
       h('button', {class: 'ib', title: 'Verwijder scheidingsbalk', onclick: () => removeItem(it.id)}, '×')));
     return row;
   }
-  const c = MANUAL_COLORS[it.color] || ACT_COLORS[actIdx] || ACT_COLORS[0];
+  const col = MANUAL_COLORS[it.color] || ACT_COLORS[actIdx] || ACT_COLORS[0];
   const commit = v => { v = v.trim(); ui.editing = null; if (v) { it.text = v; persist(p); } render(); };
   const text = ui.editing === it.id
     ? h('input', {class: 'edit', value: it.text,
         onkeydown: e => { if (e.key === 'Enter') commit(e.target.value); if (e.key === 'Escape') { ui.editing = null; render(); } },
         onblur: e => ui.editing === it.id && commit(e.target.value)})
     : h('span', {class: 'txt', title: 'Dubbelklik om te bewerken', textContent: it.text, ondblclick: () => { ui.editing = it.id; render(); }});
-  row.append(h('div', {class: 'strip', style: `--c:${c}`},
+  row.append(h('div', {class: 'strip', style: `--c:${col.bg};--b:${col.border}`},
     h('span', {class: 'grip', textContent: '⠿'}), text,
     h('button', {class: 'dot', title: 'Kies kleur', onclick: () => { ui.colorOpen = ui.colorOpen === it.id ? null : it.id; render(); }}),
     h('button', {class: 'ib' + (it.notes ? ' on' : ''), title: 'Dialoog / notities',
@@ -383,7 +390,7 @@ function rowFor(p, it, actIdx = 0) {
   if (ui.colorOpen === it.id) row.append(h('div', {class: 'swatches'},
     ...Object.entries(MANUAL_COLORS).map(([k, v]) => h('button', {
       class: 'dot',
-      style: `--c:${v};${it.color === k ? 'box-shadow:0 0 0 2px var(--accent)' : ''}`,
+      style: `--c:${v.bg};${it.color === k ? 'box-shadow:0 0 0 2px var(--accent)' : ''}`,
       title: it.color === k ? `${COLOR_LABELS[k]} (klik nogmaals voor aktekleur)` : COLOR_LABELS[k],
       onclick: () => { it.color = (it.color === k ? null : k); ui.colorOpen = null; persist(p); render(); }
     }))));
