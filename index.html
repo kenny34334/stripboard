@@ -12,7 +12,7 @@
   header .sp{flex:1}
   button,select,input,textarea{font:inherit;color:inherit}
   button{border:1px solid var(--line);background:var(--card);padding:6px 10px;border-radius:6px;cursor:pointer}
-  button:hover{background:#f0f0ec}
+  button:hover:not(:disabled){background:#f0f0ec}button:disabled{opacity:.45;cursor:not-allowed}
   button.primary{background:var(--accent);border-color:var(--accent);color:#fff}
   button.danger{background:var(--danger);border-color:var(--danger);color:#fff}
   select{padding:6px 8px;border:1px solid var(--line);border-radius:6px;background:#fff;max-width:240px}
@@ -100,7 +100,9 @@ const FIREBASE_CONFIG = {
 // ───────── helpers ─────────
 const $ = s => document.querySelector(s);
 const LS = 'stripboard.v2', LS_BK = 'stripboard.lastBackup';
-const COLORS = {yellow:'#fde047', green:'#86efac', blue:'#93c5fd', pink:'#fbcfe8'};
+const ACT_COLORS = ['#fde047', '#fbcfe8', '#93c5fd']; // Geel (Akte 1), Roze (Akte 2), Blauw (Akte 3)
+const MANUAL_COLORS = {green: '#86efac', red: '#fca5a5'};
+const COLOR_LABELS = {green: 'Groen', red: 'Rood'};
 const MAX_VISUALS = 4, MAX_PROJECT_SIZE = 950000;   // Firestore: max ca. 1 MB per project
 const newId = () => Math.random().toString(36).slice(2, 10) + Date.now().toString(36).slice(-4);
 function h(tag, props = {}, ...kids) {
@@ -128,24 +130,37 @@ function ask(o) {
 }
 
 // ───────── state (alleen data, géén UI-state) ─────────
-let state = (() => { try { const s = JSON.parse(localStorage.getItem(LS)); if (s && Array.isArray(s.projects)) return s; } catch {} return {projects: [], activeId: null}; })();
+let state = (() => { try { const s = JSON.parse(localStorage.getItem(LS)); if (s && Array.isArray(s.projects)) { s.projects = s.projects.map(normalize); return s; } } catch {} return {projects: [], activeId: null}; })();
 const ui = {editing: null, notesOpen: new Set(), panelsOpen: new Set(), visOpen: new Set(), colorOpen: null, dragId: null};   // blijft lokaal in het geheugen
 
 const findP = id => state.projects.find(p => p.id === id);
 const cur = () => findP(state.activeId) || state.projects[0] || null;
 function newProject(name) {
   return {id: newId(), name, genre: '', logline: '', filmNotes: '', dialogNotes: '', updatedAt: Date.now(),
-    items: [1, 2, 3].map(() => ({id: newId(), type: 'divider'}))};
+    items: [1, 2].map(() => ({id: newId(), type: 'divider'}))};
 }
 function normalize(p) {
-  return {id: p.id || newId(), name: p.name || p.title || 'Zonder titel', genre: p.genre || '', logline: p.logline || '', filmNotes: p.filmNotes || '', dialogNotes: p.dialogNotes || '', updatedAt: p.updatedAt || Date.now(),
-    items: (p.items || p.strips || []).map(it => ({
-      id: it.id || newId(),
-      type: (it.type === 'divider' || it.isDivider) ? 'divider' : 'strip',
-      text: it.text ?? it.title ?? it.content ?? '',
-      color: COLORS[it.color] ? it.color : (Object.entries(COLORS).find(([, v]) => v === it.color)?.[0] || 'yellow'),
-      notes: it.notes ?? it.dialogue ?? '',
-      visuals: (it.visuals || []).filter(v => String(v).startsWith('data:image/')).slice(0, MAX_VISUALS)}))};
+  let divCount = 0;
+  const items = [];
+  for (const it of (p.items || p.strips || [])) {
+    const isDiv = it.type === 'divider' || it.isDivider;
+    if (isDiv) {
+      if (divCount >= 2) continue;
+      divCount++;
+      items.push({id: it.id || newId(), type: 'divider'});
+    } else {
+      const c = MANUAL_COLORS[it.color] ? it.color : (Object.entries(MANUAL_COLORS).find(([, v]) => v === it.color)?.[0] || null);
+      items.push({
+        id: it.id || newId(),
+        type: 'strip',
+        text: it.text ?? it.title ?? it.content ?? '',
+        color: c,
+        notes: it.notes ?? it.dialogue ?? '',
+        visuals: (it.visuals || []).filter(v => String(v).startsWith('data:image/')).slice(0, MAX_VISUALS)
+      });
+    }
+  }
+  return {id: p.id || newId(), name: p.name || p.title || 'Zonder titel', genre: p.genre || '', logline: p.logline || '', filmNotes: p.filmNotes || '', dialogNotes: p.dialogNotes || '', updatedAt: p.updatedAt || Date.now(), items};
 }
 function saveLocal() {
   try { localStorage.setItem(LS, JSON.stringify(state)); }
@@ -229,7 +244,8 @@ async function deleteProject() {
 }
 function addItem(type, text) {
   const p = cur(); if (!p) return;
-  p.items.splice(middleIndex(), 0, type === 'divider' ? {id: newId(), type} : {id: newId(), type, text, color: 'yellow', notes: ''});
+  if (type === 'divider' && p.items.filter(i => i.type === 'divider').length >= 2) return;
+  p.items.splice(middleIndex(), 0, type === 'divider' ? {id: newId(), type} : {id: newId(), type, text, color: null, notes: ''});
   persist(p); render();
 }
 // positie in het midden van het scherm: na alle rijen die daarboven staan
@@ -295,6 +311,17 @@ function render() {
   const main = $('#main'); main.replaceChildren();
   if (!p) { main.append(h('div', {class: 'empty'}, 'Nog geen projecten. Klik op “+ Nieuw” of importeer een backup.')); return; }
 
+  const divCount = p.items.filter(i => i.type === 'divider').length;
+  let actIdx = 0;
+  const rows = p.items.map(it => {
+    if (it.type === 'divider') {
+      const r = rowFor(p, it, actIdx);
+      actIdx = Math.min(actIdx + 1, 2);
+      return r;
+    }
+    return rowFor(p, it, actIdx);
+  });
+
   const genre = h('input', {id: 'genre', placeholder: 'Genre…', autocomplete: 'off', value: p.genre || '', ariaLabel: 'Genre',
     oninput: e => { p.genre = e.target.value; persist(p); }});
   const logline = h('textarea', {id: 'logline', rows: 2, placeholder: 'Logline…', value: p.logline,
@@ -304,8 +331,8 @@ function render() {
   main.append(h('h1', {}, p.name), genre, logline,
     h('div', {class: 'add'}, input,
       h('button', {class: 'primary', onclick: () => input.value.trim() && addItem('strip', input.value.trim())}, 'Strip toevoegen'),
-      h('button', {onclick: () => addItem('divider')}, '+ Scheidingsbalk')),
-    ...p.items.map(it => rowFor(p, it)),
+      h('button', {disabled: divCount >= 2, title: divCount >= 2 ? 'Maximaal 2 scheidingsbalken (3 aktes)' : '', onclick: () => addItem('divider')}, '+ Scheidingsbalk')),
+    ...rows,
     panel(p, 'filmNotes', 'Algemene filmnotities'),
     panel(p, 'dialogNotes', 'Dialoognotities'),
     h('footer', {}, h('button', {onclick: resetBoard}, 'Board leegmaken')));
@@ -322,7 +349,7 @@ function panel(p, key, title) {
   d.addEventListener('toggle', () => d.open ? ui.panelsOpen.add(key) : ui.panelsOpen.delete(key));
   return d;
 }
-function rowFor(p, it) {
+function rowFor(p, it, actIdx = 0) {
   const row = h('div', {class: 'row', draggable: true});
   row.addEventListener('dragstart', e => { ui.dragId = it.id; e.dataTransfer.effectAllowed = 'move'; e.dataTransfer.setData('text/plain', it.id); row.classList.add('dragging'); });
   row.addEventListener('dragend', () => { ui.dragId = null; clearInd(); row.classList.remove('dragging'); });
@@ -337,7 +364,7 @@ function rowFor(p, it) {
       h('button', {class: 'ib', title: 'Verwijder scheidingsbalk', onclick: () => removeItem(it.id)}, '×')));
     return row;
   }
-  const c = COLORS[it.color] || COLORS.yellow;
+  const c = MANUAL_COLORS[it.color] || ACT_COLORS[actIdx] || ACT_COLORS[0];
   const commit = v => { v = v.trim(); ui.editing = null; if (v) { it.text = v; persist(p); } render(); };
   const text = ui.editing === it.id
     ? h('input', {class: 'edit', value: it.text,
@@ -354,8 +381,12 @@ function rowFor(p, it) {
     ...arrows(it.id),
     h('button', {class: 'ib', title: 'Verwijder strip', onclick: () => removeItem(it.id)}, '×')));
   if (ui.colorOpen === it.id) row.append(h('div', {class: 'swatches'},
-    ...Object.entries(COLORS).map(([k, v]) => h('button', {class: 'dot', style: `--c:${v}`, title: k,
-      onclick: () => { it.color = k; ui.colorOpen = null; persist(p); render(); }}))));
+    ...Object.entries(MANUAL_COLORS).map(([k, v]) => h('button', {
+      class: 'dot',
+      style: `--c:${v};${it.color === k ? 'box-shadow:0 0 0 2px var(--accent)' : ''}`,
+      title: it.color === k ? `${COLOR_LABELS[k]} (klik nogmaals voor aktekleur)` : COLOR_LABELS[k],
+      onclick: () => { it.color = (it.color === k ? null : k); ui.colorOpen = null; persist(p); render(); }
+    }))));
   if (ui.visOpen.has(it.id)) row.append(thumbRow(p, it));
   if (ui.notesOpen.has(it.id)) row.append(h('textarea', {class: 'notes', placeholder: 'Dialoog, scène-ideeën…', value: it.notes || '',
     oninput: e => { it.notes = e.target.value; persist(p); }}));
