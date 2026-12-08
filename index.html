@@ -20,9 +20,10 @@
   #backup{font-size:12px;color:var(--mute)} #backup.warn{color:#b26b00;font-weight:600}
   main{max-width:760px;margin:0 auto;padding:20px 16px 80px}
   h1{margin:8px 0 4px;font-size:26px}
-  #logline{width:100%;border:1px solid transparent;background:transparent;border-radius:6px;padding:6px 8px;color:var(--mute);font-style:italic;resize:vertical;min-height:34px}
+  #genre{width:100%;max-width:320px;display:block;border:1px solid var(--line);background:#fff;border-radius:6px;padding:6px 8px;margin:0 0 4px}
+  #logline{width:100%;border:1px solid transparent;background:transparent;border-radius:6px;padding:6px 8px;color:var(--mute);font-style:italic;resize:vertical;min-height:56px}
   #logline:hover,#logline:focus{border-color:var(--line);background:#fff;outline:none}
-  .add{display:flex;gap:8px;margin:16px 0}
+  .add{display:flex;gap:8px;margin:8px 0;padding:8px 0;position:sticky;top:var(--header-h,0px);z-index:4;background:var(--bg)}
   .add input{flex:1;padding:9px 10px;border:1px solid var(--line);border-radius:6px}
   .row{position:relative;padding:3px 0}
   .row.dragging{opacity:.35}
@@ -52,7 +53,7 @@
   .thumb button{position:absolute;top:3px;right:3px;padding:0 6px;line-height:18px}
   .thumb-add{flex:0 0 128px;height:72px;border:2px dashed var(--line);font-size:22px;color:var(--mute)}
   footer{margin-top:28px;display:flex;gap:8px}
-  @media (max-width:600px){.ib{padding:7px 9px}.grip{display:none}main{padding:12px 10px 80px}#logline,.add input{font-size:16px}header button{padding:8px 10px}}
+  @media (max-width:600px){.ib{padding:7px 9px}.grip{display:none}main{padding:12px 10px 80px}#genre,#logline,.add input{font-size:16px}header button{padding:8px 10px}}
   dialog{border:none;border-radius:10px;padding:20px;min-width:320px;box-shadow:0 10px 40px #0004}
   dialog::backdrop{background:#0006}
   dialog h3{margin:0 0 10px} dialog p{margin:0 0 12px;color:var(--mute)}
@@ -99,6 +100,7 @@ const FIREBASE_CONFIG = {
 // ───────── helpers ─────────
 const $ = s => document.querySelector(s);
 const LS = 'stripboard.v2', LS_BK = 'stripboard.lastBackup';
+const GENRES = ['Komedie', 'Drama', 'Horror', 'Thriller', 'Romantiek', 'Actie', 'Misdaad', 'Sciencefiction', 'Documentaire'];
 const COLORS = {yellow:'#fde047', green:'#86efac', blue:'#93c5fd', pink:'#fbcfe8'};
 const MAX_VISUALS = 4, MAX_PROJECT_SIZE = 950000;   // Firestore: max ca. 1 MB per project
 const newId = () => Math.random().toString(36).slice(2, 10) + Date.now().toString(36).slice(-4);
@@ -133,11 +135,11 @@ const ui = {editing: null, notesOpen: new Set(), panelsOpen: new Set(), visOpen:
 const findP = id => state.projects.find(p => p.id === id);
 const cur = () => findP(state.activeId) || state.projects[0] || null;
 function newProject(name) {
-  return {id: newId(), name, logline: '', filmNotes: '', dialogNotes: '', updatedAt: Date.now(),
+  return {id: newId(), name, genre: '', logline: '', filmNotes: '', dialogNotes: '', updatedAt: Date.now(),
     items: [1, 2, 3].map(() => ({id: newId(), type: 'divider'}))};
 }
 function normalize(p) {
-  return {id: p.id || newId(), name: p.name || p.title || 'Zonder titel', logline: p.logline || '', filmNotes: p.filmNotes || '', dialogNotes: p.dialogNotes || '', updatedAt: p.updatedAt || Date.now(),
+  return {id: p.id || newId(), name: p.name || p.title || 'Zonder titel', genre: p.genre || '', logline: p.logline || '', filmNotes: p.filmNotes || '', dialogNotes: p.dialogNotes || '', updatedAt: p.updatedAt || Date.now(),
     items: (p.items || p.strips || []).map(it => ({
       id: it.id || newId(),
       type: (it.type === 'divider' || it.isDivider) ? 'divider' : 'strip',
@@ -228,8 +230,13 @@ async function deleteProject() {
 }
 function addItem(type, text) {
   const p = cur(); if (!p) return;
-  p.items.push(type === 'divider' ? {id: newId(), type} : {id: newId(), type, text, color: 'yellow', notes: ''});
+  p.items.splice(middleIndex(), 0, type === 'divider' ? {id: newId(), type} : {id: newId(), type, text, color: 'yellow', notes: ''});
   persist(p); render();
+}
+// positie in het midden van het scherm: na alle rijen die daarboven staan
+function middleIndex() {
+  const mid = (window.visualViewport?.height || window.innerHeight) / 2;
+  return [...document.querySelectorAll('#main .row')].filter(r => { const b = r.getBoundingClientRect(); return b.top + b.height / 2 < mid; }).length;
 }
 function removeItem(id) { const p = cur(); p.items = p.items.filter(i => i.id !== id); persist(p); render(); }
 function moveItem(id, targetId, after) {
@@ -289,11 +296,15 @@ function render() {
   const main = $('#main'); main.replaceChildren();
   if (!p) { main.append(h('div', {class: 'empty'}, 'Nog geen projecten. Klik op “+ Nieuw” of importeer een backup.')); return; }
 
-  const logline = h('textarea', {id: 'logline', rows: 1, placeholder: 'Logline…', value: p.logline,
+  const genre = h('input', {id: 'genre', placeholder: 'Genre…', value: p.genre || '', ariaLabel: 'Genre',
+    oninput: e => { p.genre = e.target.value; persist(p); }});
+  genre.setAttribute('list', 'genres');   // suggesties; vrij typen kan ook
+  const genres = h('datalist', {id: 'genres'}, GENRES.map(g => h('option', {value: g})));
+  const logline = h('textarea', {id: 'logline', rows: 2, placeholder: 'Logline…', value: p.logline,
     oninput: e => { p.logline = e.target.value; persist(p); }});
   const input = h('input', {placeholder: 'Eén zin voor een plotpunt, Enter om toe te voegen…',
     onkeydown: e => { if (e.key === 'Enter' && input.value.trim()) { addItem('strip', input.value.trim()); } }});
-  main.append(h('h1', {}, p.name), logline,
+  main.append(h('h1', {}, p.name), genre, genres, logline,
     h('div', {class: 'add'}, input,
       h('button', {class: 'primary', onclick: () => input.value.trim() && addItem('strip', input.value.trim())}, 'Strip toevoegen'),
       h('button', {onclick: () => addItem('divider')}, '+ Scheidingsbalk')),
@@ -388,6 +399,8 @@ $('#sel').onchange = e => { state.activeId = e.target.value; saveLocal(); render
 $('#bNew').onclick = addProject; $('#bRen').onclick = renameProject; $('#bDel').onclick = deleteProject;
 $('#bExp').onclick = exportJSON; $('#bImp').onclick = () => $('#file').click();
 $('#file').onchange = e => { e.target.files[0] && importJSON(e.target.files[0]); e.target.value = ''; };
+// de invoerbalk blijft net onder de header staan, ook als die over meerdere regels loopt
+new ResizeObserver(() => document.documentElement.style.setProperty('--header-h', $('header').offsetHeight + 'px')).observe($('header'));
 render(); initFirebase();
 </script>
 </body>
