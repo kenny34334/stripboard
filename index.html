@@ -387,13 +387,22 @@ function rowFor(p, it, actIdx = 0) {
       onclick: () => { ui.visOpen.has(it.id) ? ui.visOpen.delete(it.id) : ui.visOpen.add(it.id); render(); }}, '🖼️'),
     ...arrows(it.id),
     h('button', {class: 'ib', title: 'Verwijder strip', onclick: () => removeItem(it.id)}, '×')));
-  if (ui.colorOpen === it.id) row.append(h('div', {class: 'swatches'},
-    ...Object.entries(MANUAL_COLORS).map(([k, v]) => h('button', {
-      class: 'dot',
-      style: `--c:${v.bg};${it.color === k ? 'box-shadow:0 0 0 2px var(--accent)' : ''}`,
-      title: it.color === k ? `${COLOR_LABELS[k]} (klik nogmaals voor aktekleur)` : COLOR_LABELS[k],
-      onclick: () => { it.color = (it.color === k ? null : k); ui.colorOpen = null; persist(p); render(); }
-    }))));
+  if (ui.colorOpen === it.id) {
+    const actBg = (ACT_COLORS[actIdx] || ACT_COLORS[0]).bg;
+    row.append(h('div', {class: 'swatches'},
+      h('button', {
+        class: 'dot',
+        style: `--c:${actBg};${!it.color ? 'box-shadow:0 0 0 2px var(--accent)' : ''}`,
+        title: 'Standaard (aktekleur)',
+        onclick: () => { it.color = null; ui.colorOpen = null; persist(p); render(); }
+      }),
+      ...Object.entries(MANUAL_COLORS).map(([k, v]) => h('button', {
+        class: 'dot',
+        style: `--c:${v.bg};${it.color === k ? 'box-shadow:0 0 0 2px var(--accent)' : ''}`,
+        title: it.color === k ? `${COLOR_LABELS[k]} (klik nogmaals voor aktekleur)` : COLOR_LABELS[k],
+        onclick: () => { it.color = (it.color === k ? null : k); ui.colorOpen = null; persist(p); render(); }
+      }))));
+  }
   if (ui.visOpen.has(it.id)) row.append(thumbRow(p, it));
   if (ui.notesOpen.has(it.id)) row.append(h('textarea', {class: 'notes', placeholder: 'Dialoog, scène-ideeën…', value: it.notes || '',
     oninput: e => { it.notes = e.target.value; persist(p); }}));
