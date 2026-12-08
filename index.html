@@ -20,7 +20,7 @@
   #backup{font-size:12px;color:var(--mute)} #backup.warn{color:#b26b00;font-weight:600}
   main{max-width:760px;margin:0 auto;padding:20px 16px 80px}
   h1{margin:8px 0 4px;font-size:26px}
-  #genre{width:100%;max-width:320px;display:block;border:1px solid var(--line);background:#fff;border-radius:6px;padding:6px 8px;margin:0 0 4px}
+  #genre{width:100%;max-width:440px;display:block;border:1px solid var(--line);background:#fff;border-radius:6px;padding:6px 8px;margin:0 0 4px}
   #logline{width:100%;border:1px solid transparent;background:transparent;border-radius:6px;padding:6px 8px;color:var(--mute);font-style:italic;resize:vertical;min-height:56px}
   #logline:hover,#logline:focus{border-color:var(--line);background:#fff;outline:none}
   .add{display:flex;gap:8px;margin:8px 0;padding:8px 0;position:sticky;top:var(--header-h,0px);z-index:4;background:var(--bg)}
@@ -100,7 +100,6 @@ const FIREBASE_CONFIG = {
 // ───────── helpers ─────────
 const $ = s => document.querySelector(s);
 const LS = 'stripboard.v2', LS_BK = 'stripboard.lastBackup';
-const GENRES = ['Komedie', 'Drama', 'Horror', 'Thriller', 'Romantiek', 'Actie', 'Misdaad', 'Sciencefiction', 'Documentaire'];
 const COLORS = {yellow:'#fde047', green:'#86efac', blue:'#93c5fd', pink:'#fbcfe8'};
 const MAX_VISUALS = 4, MAX_PROJECT_SIZE = 950000;   // Firestore: max ca. 1 MB per project
 const newId = () => Math.random().toString(36).slice(2, 10) + Date.now().toString(36).slice(-4);
@@ -296,15 +295,13 @@ function render() {
   const main = $('#main'); main.replaceChildren();
   if (!p) { main.append(h('div', {class: 'empty'}, 'Nog geen projecten. Klik op “+ Nieuw” of importeer een backup.')); return; }
 
-  const genre = h('input', {id: 'genre', placeholder: 'Genre…', value: p.genre || '', ariaLabel: 'Genre',
+  const genre = h('input', {id: 'genre', placeholder: 'Genre…', autocomplete: 'off', value: p.genre || '', ariaLabel: 'Genre',
     oninput: e => { p.genre = e.target.value; persist(p); }});
-  genre.setAttribute('list', 'genres');   // suggesties; vrij typen kan ook
-  const genres = h('datalist', {id: 'genres'}, GENRES.map(g => h('option', {value: g})));
   const logline = h('textarea', {id: 'logline', rows: 2, placeholder: 'Logline…', value: p.logline,
     oninput: e => { p.logline = e.target.value; persist(p); }});
   const input = h('input', {placeholder: 'Eén zin voor een plotpunt, Enter om toe te voegen…',
     onkeydown: e => { if (e.key === 'Enter' && input.value.trim()) { addItem('strip', input.value.trim()); } }});
-  main.append(h('h1', {}, p.name), genre, genres, logline,
+  main.append(h('h1', {}, p.name), genre, logline,
     h('div', {class: 'add'}, input,
       h('button', {class: 'primary', onclick: () => input.value.trim() && addItem('strip', input.value.trim())}, 'Strip toevoegen'),
       h('button', {onclick: () => addItem('divider')}, '+ Scheidingsbalk')),
