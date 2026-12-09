@@ -30,6 +30,7 @@
   .row.drop-before::before,.row.drop-after::after{content:"";position:absolute;left:0;right:0;height:3px;background:var(--accent);border-radius:2px}
   .row.drop-before::before{top:-2px}.row.drop-after::after{bottom:-2px}
   .strip{display:flex;align-items:center;gap:8px;background:var(--c,#fde047);border:1px solid var(--b,#eab308);border-radius:6px;padding:8px 10px}
+  .strip.fresh{border-width:3px;padding:6px 8px;box-shadow:0 0 0 2px #fff,0 0 0 4px var(--b,#eab308)}
   .grip{cursor:grab;color:var(--mute);user-select:none}
   .strip-content{flex:1;min-width:0;display:flex;align-items:baseline;justify-content:space-between;gap:16px}
   .txt{flex:1 1 auto;min-width:0;text-align:left;line-height:1.4;word-break:break-word;cursor:text}
@@ -140,7 +141,7 @@ function ask(o) {
 
 // ───────── state (alleen data, géén UI-state) ─────────
 let state = (() => { try { const s = JSON.parse(localStorage.getItem(LS)); if (s && Array.isArray(s.projects)) { s.projects = s.projects.map(normalize); return s; } } catch {} return {projects: [], activeId: null}; })();
-const ui = {editing: null, notesOpen: new Set(), panelsOpen: new Set(), visOpen: new Set(), colorOpen: null, dragId: null};   // blijft lokaal in het geheugen
+const ui = {editing: null, notesOpen: new Set(), panelsOpen: new Set(), visOpen: new Set(), colorOpen: null, dragId: null, freshId: null};   // blijft lokaal in het geheugen
 
 const findP = id => state.projects.find(p => p.id === id);
 const cur = () => findP(state.activeId) || state.projects[0] || null;
@@ -254,7 +255,9 @@ async function deleteProject() {
 function addItem(type, text) {
   const p = cur(); if (!p) return;
   if (type === 'divider' && p.items.filter(i => i.type === 'divider').length >= 2) return;
-  p.items.splice(middleIndex(), 0, type === 'divider' ? {id: newId(), type} : {id: newId(), type, text, color: null, notes: ''});
+  const item = type === 'divider' ? {id: newId(), type} : {id: newId(), type, text, color: null, notes: ''};
+  p.items.splice(middleIndex(), 0, item);
+  if (type === 'strip') ui.freshId = item.id;
   persist(p); render();
 }
 // positie in het midden van het scherm: na alle rijen die daarboven staan
@@ -270,6 +273,7 @@ function moveItem(id, targetId, after) {
   persist(p); render();
 }
 function nudge(id, d) {
+  clearFresh(id);
   const p = cur(), i = p.items.findIndex(x => x.id === id), j = i + d;
   if (j < 0 || j >= p.items.length) return;
   [p.items[i], p.items[j]] = [p.items[j], p.items[i]]; persist(p); render();
@@ -367,7 +371,7 @@ function panel(p, key, title) {
 }
 function rowFor(p, it, actIdx = 0) {
   const row = h('div', {class: 'row', draggable: true});
-  row.addEventListener('dragstart', e => { ui.dragId = it.id; e.dataTransfer.effectAllowed = 'move'; e.dataTransfer.setData('text/plain', it.id); row.classList.add('dragging'); });
+  row.addEventListener('dragstart', e => { clearFresh(it.id); ui.dragId = it.id; e.dataTransfer.effectAllowed = 'move'; e.dataTransfer.setData('text/plain', it.id); row.classList.add('dragging'); });
   row.addEventListener('dragend', () => { ui.dragId = null; clearInd(); row.classList.remove('dragging'); });
   row.addEventListener('dragover', e => {
     if (!ui.dragId) return; e.preventDefault(); const r = row.getBoundingClientRect();
@@ -401,7 +405,7 @@ function rowFor(p, it, actIdx = 0) {
       : h('div', {class: 'strip-content'}, txtEl);
   }
 
-  row.append(h('div', {class: 'strip', style: `--c:${col.bg};--b:${col.border}`},
+  row.append(h('div', {class: 'strip' + (ui.freshId === it.id ? ' fresh' : ''), style: `--c:${col.bg};--b:${col.border}`},
     h('span', {class: 'grip', textContent: '⠿'}), centerContent,
     h('button', {class: 'dot', title: 'Kies kleur', onclick: () => { ui.colorOpen = ui.colorOpen === it.id ? null : it.id; render(); }}),
     h('button', {class: 'ib' + (hasNotes || isNoteEditing ? ' on' : ''), title: isNoteEditing ? 'Sluit notitie-editor' : 'Dialoog / notities',
@@ -470,6 +474,7 @@ function thumbRow(p, it) {
       h('button', {title: 'Verwijder visual', onclick: () => { it.visuals = list.filter((_, j) => j !== i); persist(p); render(); }}, '×'))),
     list.length < MAX_VISUALS ? [h('button', {class: 'thumb-add', title: 'Voeg visuals toe', onclick: () => pick.click()}, '+'), pick] : []);
 }
+function clearFresh(id) { if (id && ui.freshId === id) ui.freshId = null; }
 function clearInd() { document.querySelectorAll('.drop-before,.drop-after').forEach(e => e.classList.remove('drop-before', 'drop-after')); }
 
 // ───────── init ─────────
