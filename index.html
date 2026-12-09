@@ -272,13 +272,6 @@ function moveItem(id, targetId, after) {
   const t = p.items.findIndex(i => i.id === targetId); p.items.splice(t + (after ? 1 : 0), 0, it);
   persist(p); render();
 }
-function nudge(id, d) {
-  clearFresh(id);
-  const p = cur(), i = p.items.findIndex(x => x.id === id), j = i + d;
-  if (j < 0 || j >= p.items.length) return;
-  [p.items[i], p.items[j]] = [p.items[j], p.items[i]]; persist(p); render();
-}
-const arrows = id => [h('button', {class: 'ib', title: 'Omhoog', onclick: () => nudge(id, -1)}, '▲'), h('button', {class: 'ib', title: 'Omlaag', onclick: () => nudge(id, 1)}, '▼')];
 async function resetBoard() {
   const p = cur(); if (!p) return;
   if (!await ask({title: 'Board leegmaken?', text: 'Alle strips en scheidingsbalken van dit project worden gewist.', ok: 'Maak leeg', danger: true})) return;
@@ -371,7 +364,7 @@ function panel(p, key, title) {
 }
 function rowFor(p, it, actIdx = 0) {
   const row = h('div', {class: 'row', draggable: true});
-  row.addEventListener('dragstart', e => { clearFresh(it.id); ui.dragId = it.id; e.dataTransfer.effectAllowed = 'move'; e.dataTransfer.setData('text/plain', it.id); row.classList.add('dragging'); });
+  row.addEventListener('dragstart', e => { if (ui.freshId === it.id) ui.freshId = null; ui.dragId = it.id; e.dataTransfer.effectAllowed = 'move'; e.dataTransfer.setData('text/plain', it.id); row.classList.add('dragging'); });
   row.addEventListener('dragend', () => { ui.dragId = null; clearInd(); row.classList.remove('dragging'); });
   row.addEventListener('dragover', e => {
     if (!ui.dragId) return; e.preventDefault(); const r = row.getBoundingClientRect();
@@ -380,7 +373,7 @@ function rowFor(p, it, actIdx = 0) {
   row.addEventListener('drop', e => { e.preventDefault(); const id = ui.dragId; clearInd(); ui.dragId = null; if (id) moveItem(id, it.id, row._after); });
 
   if (it.type === 'divider') {
-    row.append(h('div', {class: 'divider'}, h('span', {class: 'grip', textContent: '⠿'}), h('div', {class: 'bar'}), ...arrows(it.id),
+    row.append(h('div', {class: 'divider', onclick: () => clearFresh(it.id)}, h('span', {class: 'grip', textContent: '⠿'}), h('div', {class: 'bar'}),
       h('button', {class: 'ib', title: 'Verwijder scheidingsbalk', onclick: () => removeItem(it.id)}, '×')));
     return row;
   }
@@ -405,14 +398,13 @@ function rowFor(p, it, actIdx = 0) {
       : h('div', {class: 'strip-content'}, txtEl);
   }
 
-  row.append(h('div', {class: 'strip' + (ui.freshId === it.id ? ' fresh' : ''), style: `--c:${col.bg};--b:${col.border}`},
+  row.append(h('div', {class: 'strip' + (ui.freshId === it.id ? ' fresh' : ''), style: `--c:${col.bg};--b:${col.border}`, onpointerdown: () => clearFresh(it.id)},
     h('span', {class: 'grip', textContent: '⠿'}), centerContent,
     h('button', {class: 'dot', title: 'Kies kleur', onclick: () => { ui.colorOpen = ui.colorOpen === it.id ? null : it.id; render(); }}),
     h('button', {class: 'ib' + (hasNotes || isNoteEditing ? ' on' : ''), title: isNoteEditing ? 'Sluit notitie-editor' : 'Dialoog / notities',
       onclick: () => isNoteEditing ? closeNoteEditor() : openNoteEditor()}, '✒️'),
     h('button', {class: 'ib' + (it.visuals?.length ? ' on' : ''), title: 'Visuals',
       onclick: () => { ui.visOpen.has(it.id) ? ui.visOpen.delete(it.id) : ui.visOpen.add(it.id); render(); }}, '🖼️'),
-    ...arrows(it.id),
     h('button', {class: 'ib', title: 'Verwijder strip', onclick: () => removeItem(it.id)}, '×')));
   if (ui.colorOpen === it.id) {
     const actBg = (ACT_COLORS[actIdx] || ACT_COLORS[0]).bg;
@@ -474,7 +466,7 @@ function thumbRow(p, it) {
       h('button', {title: 'Verwijder visual', onclick: () => { it.visuals = list.filter((_, j) => j !== i); persist(p); render(); }}, '×'))),
     list.length < MAX_VISUALS ? [h('button', {class: 'thumb-add', title: 'Voeg visuals toe', onclick: () => pick.click()}, '+'), pick] : []);
 }
-function clearFresh(id) { if (id && ui.freshId === id) ui.freshId = null; }
+function clearFresh(id) { if (id && ui.freshId === id) { ui.freshId = null; render(); } }
 function clearInd() { document.querySelectorAll('.drop-before,.drop-after').forEach(e => e.classList.remove('drop-before', 'drop-after')); }
 
 // ───────── init ─────────
