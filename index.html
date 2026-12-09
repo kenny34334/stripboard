@@ -38,6 +38,8 @@
   .strip input.edit{flex:1;padding:4px 6px;background:#fff;border:1px solid var(--accent);border-radius:4px}
   .ib{padding:3px 7px;font-size:14px;line-height:1}
   .ib.on{background:#fff7d6}
+  .bucket-btn{padding:3px 7px;font-size:14px;line-height:1;background:var(--c);border-color:var(--b);box-shadow:inset 0 0 0 1px rgba(255,255,255,.55)}
+  .bucket-btn:hover:not(:disabled){filter:brightness(.95);background:var(--c)}
   .dot{width:20px;height:20px;border-radius:50%;border:2px solid #fff;box-shadow:0 0 0 1px var(--line);background:var(--c);padding:0}
   .swatches{display:flex;gap:6px;margin:6px 0 2px 28px}
   .swatches .dot{width:24px;height:24px}
@@ -400,7 +402,7 @@ function rowFor(p, it, actIdx = 0) {
 
   row.append(h('div', {class: 'strip' + (ui.freshId === it.id ? ' fresh' : ''), style: `--c:${col.bg};--b:${col.border}`, onpointerdown: () => clearFresh(it.id)},
     h('span', {class: 'grip', textContent: '⠿'}), centerContent,
-    h('button', {class: 'dot', title: 'Kies kleur', onclick: () => { ui.colorOpen = ui.colorOpen === it.id ? null : it.id; render(); }}),
+    h('button', {class: 'bucket-btn', style: `--c:${col.bg};--b:${col.border}`, title: 'Kies kleur', onclick: () => { ui.colorOpen = ui.colorOpen === it.id ? null : it.id; render(); }}, '🪣'),
     h('button', {class: 'ib' + (hasNotes || isNoteEditing ? ' on' : ''), title: isNoteEditing ? 'Sluit notitie-editor' : 'Dialoog / notities',
       onclick: () => isNoteEditing ? closeNoteEditor() : openNoteEditor()}, '✒️'),
     h('button', {class: 'ib' + (it.visuals?.length ? ' on' : ''), title: 'Visuals',
