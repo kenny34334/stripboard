@@ -31,16 +31,19 @@
   .row.drop-before::before{top:-2px}.row.drop-after::after{bottom:-2px}
   .strip{display:flex;align-items:center;gap:8px;background:var(--c,#fde047);border:1px solid var(--b,#eab308);border-radius:6px;padding:8px 10px}
   .grip{cursor:grab;color:var(--mute);user-select:none}
-  .txt{flex:1;word-break:break-word;cursor:text}
+  .strip-content{flex:1;min-width:0;display:flex;align-items:center;justify-content:space-between;gap:12px}
+  .strip-content.stacked{flex-direction:column;align-items:stretch;gap:3px}
+  .txt{flex:1 1 auto;min-width:0;text-align:left;word-break:break-word;cursor:text}
+  .strip-content.stacked .txt{flex:none}
+  .note-inline{flex:0 1 48%;min-width:0;text-align:right;font:700 9pt/1.3 "Courier New",Courier,monospace;white-space:pre-wrap;word-break:break-word;cursor:text;opacity:.92}
+  .strip-content.stacked .note-inline{flex:none;width:100%;text-align:right;padding-top:2px;border-top:1px dashed rgba(0,0,0,.18)}
   .strip input.edit{flex:1;padding:4px 6px;background:#fff;border:1px solid var(--accent);border-radius:4px}
   .ib{padding:3px 7px;font-size:14px;line-height:1}
   .ib.on{background:#fff7d6}
   .dot{width:20px;height:20px;border-radius:50%;border:2px solid #fff;box-shadow:0 0 0 1px var(--line);background:var(--c);padding:0}
   .swatches{display:flex;gap:6px;margin:6px 0 2px 28px}
   .swatches .dot{width:24px;height:24px}
-  .note-bar{margin:3px 0 0 28px;padding:3px 9px;border:1px solid var(--line);border-radius:5px;background:#fffef6;font:italic 700 9pt/1.35 Georgia,"Times New Roman",serif;white-space:pre-wrap;word-break:break-word;cursor:text}
-  .note-bar:hover{border-color:#c8c8be;background:#fffdf0}
-  .notes{width:calc(100% - 28px);margin:4px 0 0 28px;min-height:64px;padding:6px 9px;border:1px solid var(--accent);border-radius:5px;background:#fffef6;font:italic 700 9pt/1.35 Georgia,"Times New Roman",serif;resize:vertical}
+  .notes{width:calc(100% - 28px);margin:4px 0 0 28px;min-height:64px;padding:6px 9px;border:1px solid var(--accent);border-radius:5px;background:#fffef6;font:700 9pt/1.35 "Courier New",Courier,monospace;resize:vertical}
   .divider{display:flex;align-items:center;gap:8px;padding:4px 0}
   .divider .bar{flex:1;height:8px;background:#222;border-radius:3px}
   .divider .grip{font-size:13px}
@@ -55,7 +58,7 @@
   .thumb button{position:absolute;top:3px;right:3px;padding:0 6px;line-height:18px}
   .thumb-add{flex:0 0 128px;height:72px;border:2px dashed var(--line);font-size:22px;color:var(--mute)}
   footer{margin-top:28px;display:flex;gap:8px}
-  @media (max-width:600px){.ib{padding:7px 9px}.grip{display:none}main{padding:12px 10px 80px}#genre,#logline,.add input{font-size:16px}.note-bar,.notes{margin-left:0;width:100%}header button{padding:8px 10px}}
+  @media (max-width:600px){.ib{padding:7px 9px}.grip{display:none}main{padding:12px 10px 80px}#genre,#logline,.add input{font-size:16px}.notes{margin-left:0;width:100%}header button{padding:8px 10px}}
   dialog{border:none;border-radius:10px;padding:20px;min-width:320px;box-shadow:0 10px 40px #0004}
   dialog::backdrop{background:#0006}
   dialog h3{margin:0 0 10px} dialog p{margin:0 0 12px;color:var(--mute)}
@@ -304,6 +307,20 @@ function renderBackup() {
   el.className = (state.projects.length && (days === null || days > 14)) ? 'warn' : '';
 }
 
+// ───────── layout check voor strip met dialoog (1 regel naast elkaar vs. 2 regels onder elkaar) ─────────
+function adjustStripLayouts() {
+  document.querySelectorAll('.strip-content.has-note').forEach(box => {
+    box.classList.remove('stacked');
+    const txt = box.querySelector('.txt');
+    const note = box.querySelector('.note-inline');
+    if (!txt || !note) return;
+    const singleLineH = parseFloat(getComputedStyle(txt).lineHeight) * 1.45;
+    if (txt.offsetHeight > singleLineH || note.offsetHeight > singleLineH) {
+      box.classList.add('stacked');
+    }
+  });
+}
+
 // ───────── render ─────────
 function render() {
   const scrollPos = window.scrollY;   // onthoud waar je bent
@@ -345,6 +362,7 @@ function render() {
     panel(p, 'filmNotes', 'Algemene filmnotities'),
     panel(p, 'dialogNotes', 'Dialoognotities'),
     h('footer', {}, h('button', {onclick: resetBoard}, 'Board leegmaken')));
+  adjustStripLayouts();
   if (ui.editing) main.querySelector('input.edit')?.focus({preventScroll: true});
   else if (ui.notesOpen.size === 1 && ui._focusNote) {
     const id = ui._focusNote; ui._focusNote = null;
@@ -380,17 +398,27 @@ function rowFor(p, it, actIdx = 0) {
   }
   const col = MANUAL_COLORS[it.color] || ACT_COLORS[actIdx] || ACT_COLORS[0];
   const commit = v => { v = v.trim(); ui.editing = null; if (v) { it.text = v; persist(p); } render(); };
-  const text = ui.editing === it.id
-    ? h('input', {class: 'edit', value: it.text,
-        onkeydown: e => { if (e.key === 'Enter') commit(e.target.value); if (e.key === 'Escape') { ui.editing = null; render(); } },
-        onblur: e => ui.editing === it.id && commit(e.target.value)})
-    : h('span', {class: 'txt', title: 'Dubbelklik om te bewerken', textContent: it.text, ondblclick: () => { ui.editing = it.id; render(); }});
   const hasNotes = !!(it.notes && it.notes.trim());
   const isNoteEditing = ui.notesOpen.has(it.id);
   const openNoteEditor = () => { ui.notesOpen.add(it.id); ui._focusNote = it.id; render(); };
   const closeNoteEditor = () => { ui.notesOpen.delete(it.id); render(); };
+
+  let centerContent;
+  if (ui.editing === it.id) {
+    centerContent = h('input', {class: 'edit', value: it.text,
+      onkeydown: e => { if (e.key === 'Enter') commit(e.target.value); if (e.key === 'Escape') { ui.editing = null; render(); } },
+      onblur: e => ui.editing === it.id && commit(e.target.value)});
+  } else {
+    const txtEl = h('span', {class: 'txt', title: 'Dubbelklik om te bewerken', textContent: it.text, ondblclick: () => { ui.editing = it.id; render(); }});
+    centerContent = hasNotes
+      ? h('div', {class: 'strip-content has-note'},
+          txtEl,
+          h('span', {class: 'note-inline', title: 'Klik om dialoog / notities te bewerken', textContent: it.notes.trim(), onclick: openNoteEditor}))
+      : h('div', {class: 'strip-content'}, txtEl);
+  }
+
   row.append(h('div', {class: 'strip', style: `--c:${col.bg};--b:${col.border}`},
-    h('span', {class: 'grip', textContent: '⠿'}), text,
+    h('span', {class: 'grip', textContent: '⠿'}), centerContent,
     h('button', {class: 'dot', title: 'Kies kleur', onclick: () => { ui.colorOpen = ui.colorOpen === it.id ? null : it.id; render(); }}),
     h('button', {class: 'ib' + (hasNotes || isNoteEditing ? ' on' : ''), title: isNoteEditing ? 'Sluit notitie-editor' : 'Dialoog / notities',
       onclick: () => isNoteEditing ? closeNoteEditor() : openNoteEditor()}, '✒️'),
@@ -427,13 +455,6 @@ function rowFor(p, it, actIdx = 0) {
     });
     ta.dataset.id = it.id;
     row.append(ta);
-  } else if (hasNotes) {
-    row.append(h('div', {
-      class: 'note-bar',
-      title: 'Klik om dialoog / notities te bewerken',
-      textContent: it.notes.trim(),
-      onclick: openNoteEditor
-    }));
   }
   return row;
 }
@@ -474,6 +495,7 @@ $('#bExp').onclick = exportJSON; $('#bImp').onclick = () => $('#file').click();
 $('#file').onchange = e => { e.target.files[0] && importJSON(e.target.files[0]); e.target.value = ''; };
 // de invoerbalk blijft net onder de header staan, ook als die over meerdere regels loopt
 new ResizeObserver(() => document.documentElement.style.setProperty('--header-h', $('header').offsetHeight + 'px')).observe($('header'));
+window.addEventListener('resize', adjustStripLayouts);
 render(); initFirebase();
 </script>
 </body>
