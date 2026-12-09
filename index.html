@@ -38,8 +38,8 @@
   .strip input.edit{flex:1;padding:4px 6px;background:#fff;border:1px solid var(--accent);border-radius:4px}
   .ib{padding:3px 7px;font-size:14px;line-height:1}
   .ib.on{background:#fff7d6}
-  .brush-btn{padding:3px 7px;font-size:14px;line-height:1;background:var(--c);border-color:var(--b);box-shadow:inset 0 0 0 1px rgba(255,255,255,.55)}
-  .brush-btn:hover:not(:disabled){filter:brightness(.95);background:var(--c)}
+  .color-btn{display:inline-flex;align-items:center;justify-content:center;padding:3px 7px;line-height:1}
+  .color-drop{display:block;width:14px;height:14px;overflow:visible}
   .dot{width:20px;height:20px;border-radius:50%;border:2px solid #fff;box-shadow:0 0 0 1px var(--line);background:var(--c);padding:0}
   .swatches{display:flex;gap:6px;margin:6px 0 2px 28px}
   .swatches .dot{width:24px;height:24px}
@@ -402,7 +402,7 @@ function rowFor(p, it, actIdx = 0) {
 
   row.append(h('div', {class: 'strip' + (ui.freshId === it.id ? ' fresh' : ''), style: `--c:${col.bg};--b:${col.border}`, onpointerdown: () => clearFresh(it.id)},
     h('span', {class: 'grip', textContent: '⠿'}), centerContent,
-    h('button', {class: 'brush-btn', style: `--c:${col.bg};--b:${col.border}`, title: 'Kies kleur', onclick: () => { ui.colorOpen = ui.colorOpen === it.id ? null : it.id; render(); }}, '🖌️'),
+    h('button', {class: 'ib color-btn', style: `--c:${col.bg};--b:${col.border}`, title: 'Kies kleur', onclick: () => { ui.colorOpen = ui.colorOpen === it.id ? null : it.id; render(); }}, (() => { const svg = document.createElementNS('http://www.w3.org/2000/svg', 'svg');svg.setAttribute('class', 'color-drop'); svg.setAttribute('viewBox', '0 0 16 16'); svg.setAttribute('aria-hidden', 'true');const path = document.createElementNS('http://www.w3.org/2000/svg', 'path');path.setAttribute('d', 'M8 1.6C8 1.6 3.3 7.1 3.3 10.6A4.7 4.7 0 0 0 12.7 10.6C12.7 7.1 8 1.6 8 1.6Z');path.setAttribute('fill', 'var(--c)'); path.setAttribute('stroke', 'var(--b)'); path.setAttribute('stroke-width', '1.4');path.setAttribute('stroke-linejoin', 'round'); svg.append(path); return svg; })()),
     h('button', {class: 'ib' + (hasNotes || isNoteEditing ? ' on' : ''), title: isNoteEditing ? 'Sluit notitie-editor' : 'Dialoog / notities',
       onclick: () => isNoteEditing ? closeNoteEditor() : openNoteEditor()}, '✒️'),
     h('button', {class: 'ib' + (it.visuals?.length ? ' on' : ''), title: 'Visuals',
