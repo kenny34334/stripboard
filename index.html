@@ -38,7 +38,9 @@
   .dot{width:20px;height:20px;border-radius:50%;border:2px solid #fff;box-shadow:0 0 0 1px var(--line);background:var(--c);padding:0}
   .swatches{display:flex;gap:6px;margin:6px 0 2px 28px}
   .swatches .dot{width:24px;height:24px}
-  .notes{width:100%;margin:6px 0 0;min-height:80px;padding:8px;border:1px solid var(--line);border-radius:6px;background:#fffef6;resize:vertical}
+  .note-bar{margin:3px 0 0 28px;padding:3px 9px;border:1px solid var(--line);border-radius:5px;background:#fffef6;font:italic 700 9pt/1.35 Georgia,"Times New Roman",serif;white-space:pre-wrap;word-break:break-word;cursor:text}
+  .note-bar:hover{border-color:#c8c8be;background:#fffdf0}
+  .notes{width:calc(100% - 28px);margin:4px 0 0 28px;min-height:64px;padding:6px 9px;border:1px solid var(--accent);border-radius:5px;background:#fffef6;font:italic 700 9pt/1.35 Georgia,"Times New Roman",serif;resize:vertical}
   .divider{display:flex;align-items:center;gap:8px;padding:4px 0}
   .divider .bar{flex:1;height:8px;background:#222;border-radius:3px}
   .divider .grip{font-size:13px}
@@ -53,7 +55,7 @@
   .thumb button{position:absolute;top:3px;right:3px;padding:0 6px;line-height:18px}
   .thumb-add{flex:0 0 128px;height:72px;border:2px dashed var(--line);font-size:22px;color:var(--mute)}
   footer{margin-top:28px;display:flex;gap:8px}
-  @media (max-width:600px){.ib{padding:7px 9px}.grip{display:none}main{padding:12px 10px 80px}#genre,#logline,.add input{font-size:16px}header button{padding:8px 10px}}
+  @media (max-width:600px){.ib{padding:7px 9px}.grip{display:none}main{padding:12px 10px 80px}#genre,#logline,.add input{font-size:16px}.note-bar,.notes{margin-left:0;width:100%}header button{padding:8px 10px}}
   dialog{border:none;border-radius:10px;padding:20px;min-width:320px;box-shadow:0 10px 40px #0004}
   dialog::backdrop{background:#0006}
   dialog h3{margin:0 0 10px} dialog p{margin:0 0 12px;color:var(--mute)}
@@ -344,6 +346,11 @@ function render() {
     panel(p, 'dialogNotes', 'Dialoognotities'),
     h('footer', {}, h('button', {onclick: resetBoard}, 'Board leegmaken')));
   if (ui.editing) main.querySelector('input.edit')?.focus({preventScroll: true});
+  else if (ui.notesOpen.size === 1 && ui._focusNote) {
+    const id = ui._focusNote; ui._focusNote = null;
+    const ta = main.querySelector(`textarea.notes[data-id="${id}"]`);
+    if (ta) { ta.focus({preventScroll: true}); ta.setSelectionRange(ta.value.length, ta.value.length); }
+  }
   else if (document.activeElement === document.body) input.focus({preventScroll: true});
   window.scrollTo(0, scrollPos);
 }
@@ -378,11 +385,15 @@ function rowFor(p, it, actIdx = 0) {
         onkeydown: e => { if (e.key === 'Enter') commit(e.target.value); if (e.key === 'Escape') { ui.editing = null; render(); } },
         onblur: e => ui.editing === it.id && commit(e.target.value)})
     : h('span', {class: 'txt', title: 'Dubbelklik om te bewerken', textContent: it.text, ondblclick: () => { ui.editing = it.id; render(); }});
+  const hasNotes = !!(it.notes && it.notes.trim());
+  const isNoteEditing = ui.notesOpen.has(it.id);
+  const openNoteEditor = () => { ui.notesOpen.add(it.id); ui._focusNote = it.id; render(); };
+  const closeNoteEditor = () => { ui.notesOpen.delete(it.id); render(); };
   row.append(h('div', {class: 'strip', style: `--c:${col.bg};--b:${col.border}`},
     h('span', {class: 'grip', textContent: '⠿'}), text,
     h('button', {class: 'dot', title: 'Kies kleur', onclick: () => { ui.colorOpen = ui.colorOpen === it.id ? null : it.id; render(); }}),
-    h('button', {class: 'ib' + (it.notes ? ' on' : ''), title: 'Dialoog / notities',
-      onclick: () => { ui.notesOpen.has(it.id) ? ui.notesOpen.delete(it.id) : ui.notesOpen.add(it.id); render(); }}, '✒️'),
+    h('button', {class: 'ib' + (hasNotes || isNoteEditing ? ' on' : ''), title: isNoteEditing ? 'Sluit notitie-editor' : 'Dialoog / notities',
+      onclick: () => isNoteEditing ? closeNoteEditor() : openNoteEditor()}, '✒️'),
     h('button', {class: 'ib' + (it.visuals?.length ? ' on' : ''), title: 'Visuals',
       onclick: () => { ui.visOpen.has(it.id) ? ui.visOpen.delete(it.id) : ui.visOpen.add(it.id); render(); }}, '🖼️'),
     ...arrows(it.id),
@@ -404,8 +415,26 @@ function rowFor(p, it, actIdx = 0) {
       }))));
   }
   if (ui.visOpen.has(it.id)) row.append(thumbRow(p, it));
-  if (ui.notesOpen.has(it.id)) row.append(h('textarea', {class: 'notes', placeholder: 'Dialoog, scène-ideeën…', value: it.notes || '',
-    oninput: e => { it.notes = e.target.value; persist(p); }}));
+  if (isNoteEditing) {
+    const ta = h('textarea', {
+      class: 'notes',
+      rows: 2,
+      placeholder: 'Dialoog, scène-ideeën…',
+      value: it.notes || '',
+      oninput: e => { it.notes = e.target.value; persist(p); },
+      onkeydown: e => { if (e.key === 'Escape') closeNoteEditor(); },
+      onblur: () => { if (ui.notesOpen.has(it.id)) closeNoteEditor(); }
+    });
+    ta.dataset.id = it.id;
+    row.append(ta);
+  } else if (hasNotes) {
+    row.append(h('div', {
+      class: 'note-bar',
+      title: 'Klik om dialoog / notities te bewerken',
+      textContent: it.notes.trim(),
+      onclick: openNoteEditor
+    }));
+  }
   return row;
 }
 // visuals: kleine kopieën (256×144) die in het project zelf worden opgeslagen
