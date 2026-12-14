@@ -15,35 +15,52 @@
   button:hover:not(:disabled){background:#f0f0ec}button:disabled{opacity:.45;cursor:not-allowed}
   button.primary{background:var(--accent);border-color:var(--accent);color:#fff}
   button.danger{background:var(--danger);border-color:var(--danger);color:#fff}
+  button.mh-btn{background:#18181b;border-color:#18181b;color:#fff;font-weight:600}
+  button.mh-btn:hover:not(:disabled){background:#27272a}
   select{padding:6px 8px;border:1px solid var(--line);border-radius:6px;background:#fff;max-width:240px}
   #status{font-size:12px;color:var(--mute)} #status.err{color:var(--danger)}
   #backup{font-size:12px;color:var(--mute)} #backup.warn{color:#b26b00;font-weight:600}
-  main{max-width:1080px;margin:0 auto;padding:20px 16px 80px}
+  main{max-width:1280px;margin:0 auto;padding:20px 16px 80px}
   h1{margin:8px 0 4px;font-size:26px}
   #genre{width:100%;max-width:440px;display:block;border:1px solid var(--line);background:#fff;border-radius:6px;padding:6px 8px;margin:0 0 4px}
   #logline{width:100%;border:1px solid transparent;background:transparent;border-radius:6px;padding:6px 8px;color:var(--mute);font-style:italic;resize:vertical;min-height:56px}
   #logline:hover,#logline:focus{border-color:var(--line);background:#fff;outline:none}
-  .add{display:flex;gap:8px;margin:8px 0;padding:8px 0;position:sticky;top:var(--header-h,0px);z-index:4;background:var(--bg)}
-  .add input{flex:1;padding:9px 10px;border:1px solid var(--line);border-radius:6px}
+  .add{display:flex;flex-wrap:wrap;gap:8px;margin:8px 0;padding:8px 0;position:sticky;top:var(--header-h,0px);z-index:4;background:var(--bg)}
+  .add input{flex:1;min-width:200px;padding:9px 10px;border:1px solid var(--line);border-radius:6px}
+
+  /* Board with left & right 90°-rotated Hauge stage wings */
+  .board-layout{display:grid;grid-template-columns:36px minmax(0,1fr) 36px;gap:10px;align-items:stretch}
+  .board-wing{display:flex;flex-direction:column;gap:6px;padding:3px 0}
+  .wing-slot{flex:1 1 0;min-height:48px;display:flex;align-items:center;justify-content:center;background:#eaeae4;border:1px solid var(--line);border-radius:6px;overflow:hidden;position:relative}
+  .wing-slot.inner{background:#eceef5;border-color:#d5dce9}
+  .wing-label{writing-mode:vertical-rl;transform:rotate(180deg);white-space:nowrap;font-size:10px;font-weight:700;letter-spacing:.03em;color:#33332e;padding:6px 2px;line-height:1.1;max-height:100%;overflow:hidden;text-overflow:ellipsis}
+  .wing-slot.inner .wing-label{color:#29354d}
+  .board-center{min-width:0}
+
   .row{position:relative;padding:3px 0}
   .row.dragging{opacity:.35}
   .row.drop-before::before,.row.drop-after::after{content:"";position:absolute;left:0;right:0;height:3px;background:var(--accent);border-radius:2px}
   .row.drop-before::before{top:-2px}.row.drop-after::after{bottom:-2px}
-  .strip{display:flex;align-items:center;gap:8px;background:var(--c,#fde047);border:1px solid var(--b,#eab308);border-radius:6px;padding:8px 10px}
-  .strip.fresh{background:#e5e7eb;border-color:#9ca3af}
+  .strip{display:flex;align-items:center;gap:8px;background:var(--c,#fde047);color:var(--tc,var(--ink));border:1px solid var(--b,#eab308);border-radius:6px;padding:8px 10px}
+  .strip.fresh{background:#e5e7eb;color:var(--ink);border-color:#9ca3af}
+  .strip.mh-dark{background:#111111;color:#ffffff;border-color:#000000}
+  .strip.mh-dark .grip{color:#d4d4d8}
+  .strip.mh-dark .ib{background:#27272a;border-color:#3f3f46;color:#ffffff}
+  .strip.mh-dark .ib:hover:not(:disabled){background:#3f3f46}
+  .strip.mh-dark .ib.on{background:#3b82f6;border-color:#60a5fa;color:#ffffff}
   .grip{cursor:grab;color:var(--mute);user-select:none}
   .strip-content{flex:1;min-width:0;display:flex;align-items:baseline;justify-content:space-between;gap:16px}
   .txt{flex:1 1 auto;min-width:0;text-align:left;line-height:1.4;word-break:break-word;cursor:text}
   .note-inline{flex:0 1 45%;min-width:0;text-align:right;font:700 9pt/1.4 "Courier New",Courier,monospace;white-space:pre-wrap;word-break:break-word;cursor:text;opacity:.92}
-  .strip input.edit{flex:1;padding:4px 6px;background:#fff;border:1px solid var(--accent);border-radius:4px}
+  .strip input.edit{flex:1;min-width:0;color:var(--ink);padding:4px 6px;background:#fff;border:1px solid var(--accent);border-radius:4px}
   .ib{padding:3px 7px;font-size:14px;line-height:1}
   .ib.on{background:#fff7d6}
   .color-btn{display:inline-flex;align-items:center;justify-content:center;padding:3px 7px;line-height:1}
   .color-drop{display:block;width:14px;height:14px;overflow:visible}
   .dot{width:20px;height:20px;border-radius:50%;border:2px solid #fff;box-shadow:0 0 0 1px var(--line);background:var(--c);padding:0}
-  .swatches{display:flex;gap:6px;margin:6px 0 2px 28px}
+  .swatches{display:flex;flex-wrap:wrap;gap:6px;margin:6px 0 2px 28px}
   .swatches .dot{width:24px;height:24px}
-  .notes{width:calc(100% - 28px);margin:4px 0 0 28px;min-height:64px;padding:6px 9px;border:1px solid var(--accent);border-radius:5px;background:#fffef6;font:700 9pt/1.35 "Courier New",Courier,monospace;resize:vertical}
+  .notes{width:calc(100% - 28px);margin:4px 0 0 28px;min-height:64px;padding:6px 9px;border:1px solid var(--accent);border-radius:5px;background:#fffef6;color:var(--ink);font:700 9pt/1.35 "Courier New",Courier,monospace;resize:vertical}
   .divider{display:flex;align-items:center;gap:8px;padding:4px 0}
   .divider .bar{flex:1;height:8px;background:#111;border-radius:3px}
   .divider .grip{font-size:13px}
@@ -110,9 +127,15 @@
   .fb-row.done textarea{color:var(--mute)}
   .fb-row.done .fb-action{text-decoration:line-through}
 
-  @media (max-width:600px){.fb-row{grid-template-columns:24px minmax(0,1fr) 32px}.fb-grip{grid-column:1;grid-row:1/span 2}.fb-card{grid-column:2}.fb-check{grid-column:3;grid-row:1}.fb-color{grid-column:3;grid-row:2;align-self:start}.fb-del{grid-column:3;grid-row:2;align-self:end}.fb-card textarea{font-size:16px}}
-  @media (max-width:760px){.char-grid{grid-template-columns:1fr}.char-fields{grid-template-columns:1fr}.char-meta{grid-template-columns:1fr}.char-meta-del{align-self:stretch}}
-  @media (max-width:600px){.ib{padding:7px 9px}.grip{display:none}main{padding:12px 10px 80px}.char-test textarea,#genre,#logline,.add input,.char-meta-col input,.char-field textarea{font-size:16px}.note-inline{display:none}.notes{margin-left:0;width:100%;font-size:16px}header button{padding:8px 10px}}
+  @media (max-width:760px){
+    .board-layout{grid-template-columns:28px minmax(0,1fr) 28px;gap:6px}
+    .wing-label{font-size:9px}
+    .char-grid{grid-template-columns:1fr}.char-fields{grid-template-columns:1fr}.char-meta{grid-template-columns:1fr}.char-meta-del{align-self:stretch}
+  }
+  @media (max-width:600px){
+    .fb-row{grid-template-columns:24px minmax(0,1fr) 32px}.fb-grip{grid-column:1;grid-row:1/span 2}.fb-card{grid-column:2}.fb-check{grid-column:3;grid-row:1}.fb-color{grid-column:3;grid-row:2;align-self:start}.fb-del{grid-column:3;grid-row:2;align-self:end}.fb-card textarea{font-size:16px}
+    .ib{padding:7px 9px}.grip{display:none}main{padding:12px 8px 80px}.char-test textarea,#genre,#logline,.add input,.char-meta-col input,.char-field textarea{font-size:16px}.note-inline{display:none}.notes{margin-left:0;width:100%;font-size:16px}header button{padding:8px 10px}
+  }
   dialog{border:none;border-radius:10px;padding:20px;min-width:320px;box-shadow:0 10px 40px #0004}
   dialog::backdrop{background:#0006}
   dialog h3{margin:0 0 10px} dialog p{margin:0 0 12px;color:var(--mute)}
@@ -153,18 +176,59 @@ const FIREBASE_CONFIG = {
 // ───────── helpers ─────────
 const $ = s => document.querySelector(s);
 const LS = 'stripboard.v2', LS_BK = 'stripboard.lastBackup';
-const MAX_DIVIDERS = 3;
+const MAX_DIVIDERS = 5;
 const ACT_COLORS = [
-  {bg: '#fde047', border: '#eab308'}, // Yellow (Act 1)
-  {bg: '#fbcfe8', border: '#f472b6'}, // Pink (Act 2)
-  {bg: '#93c5fd', border: '#60a5fa'}  // Blue (Act 3)
+  {bg: '#fde047', border: '#eab308'}, // Yellow
+  {bg: '#fbcfe8', border: '#f472b6'}, // Pink
+  {bg: '#93c5fd', border: '#60a5fa'}, // Blue
+  {bg: '#fde68a', border: '#f59e0b'}, // Warm Amber
+  {bg: '#99f6e4', border: '#2dd4bf'}, // Soft Teal
+  {bg: '#ddd6fe', border: '#a78bfa'}  // Soft Violet
 ];
 const MANUAL_COLORS = {
-  green: {bg: '#86efac', border: '#4ade80'},
-  red:   {bg: '#f87171', border: '#ef4444'},
-  brown: {bg: '#d6a87c', border: '#a87548'}
+  green:  {bg: '#86efac', border: '#4ade80'},
+  red:    {bg: '#f87171', border: '#ef4444'},
+  brown:  {bg: '#d6a87c', border: '#a87548'},
+  amber:  {bg: '#fcd34d', border: '#d97706'},
+  teal:   {bg: '#5eead4', border: '#0d9488'},
+  violet: {bg: '#c4b5fd', border: '#7c3aed'},
+  slate:  {bg: '#cbd5e1', border: '#64748b'},
+  mhDark: {bg: '#111111', border: '#000000', text: '#ffffff', mhDark: true}
 };
-const COLOR_LABELS = {green: 'Groen', red: 'Rood', brown: 'Bruin'};
+const COLOR_LABELS = {
+  green:  'Groen',
+  red:    'Rood',
+  brown:  'Bruin',
+  amber:  'Amber',
+  teal:   'Teal',
+  violet: 'Paars',
+  slate:  'Grijsblauw',
+  mhDark: 'MH Zwart'
+};
+const MH_STRIPS = [
+  'Turning point: Opportunity 10%',
+  'Turning point: Change of plans 25%',
+  'Turning point: Point of no return 50%',
+  'Turning point: Major setback',
+  'Turning point: Climax 90–99%',
+  'Turning point: Resolution'
+];
+const LEFT_STAGE_SECTIONS = [
+  '1. Setup',
+  '2. New situation',
+  '3. Progress',
+  '4. Complications & Higher stakes',
+  '5. Final Push',
+  '6. Aftermath'
+];
+const RIGHT_INNER_SECTIONS = [
+  '1 Living in Identity (protective armor)',
+  '2 Glimpses of Essence',
+  '3 Moving toward Essence',
+  '4 Committed to Essence, growing Fear',
+  '5 Living Essence with everything to lose',
+  '6 Essence realized (or trapped in Identity)'
+];
 const FEEDBACK_COLORS = {
   yellow: {label: 'Geel',  bg: '#fef3c0', border: '#f0dc85'},
   pink:   {label: 'Roze',  bg: '#fbe0ec', border: '#efb8d1'},
@@ -374,9 +438,25 @@ function addItem(type, text) {
   if (type === 'strip') ui.freshId = item.id;
   persist(p); render();
 }
+function addMHStrips() {
+  const p = cur(); if (!p) return;
+  const created = MH_STRIPS.map(text => ({
+    id: newId(),
+    type: 'strip',
+    text,
+    color: 'mhDark',
+    notes: '',
+    visuals: []
+  }));
+  const idx = middleIndex();
+  p.items.splice(idx, 0, ...created);
+  ui.freshId = created[0].id;
+  persist(p);
+  render();
+}
 function middleIndex() {
   const mid = (window.visualViewport?.height || window.innerHeight) / 2;
-  return [...document.querySelectorAll('#main .row')].filter(r => { const b = r.getBoundingClientRect(); return b.top + b.height / 2 < mid; }).length;
+  return [...document.querySelectorAll('#main .board-center .row')].filter(r => { const b = r.getBoundingClientRect(); return b.top + b.height / 2 < mid; }).length;
 }
 function removeItem(id) { const p = cur(); p.items = p.items.filter(i => i.id !== id); persist(p); render(); }
 function moveItem(id, targetId, after) {
@@ -477,6 +557,22 @@ function render() {
     return rowFor(p, it, actIdx);
   });
 
+  const leftWing = h('aside', {class: 'board-wing', 'aria-label': 'Six-Stage Sections'},
+    ...LEFT_STAGE_SECTIONS.map(label =>
+      h('div', {class: 'wing-slot', title: label},
+        h('span', {class: 'wing-label'}, label)
+      )
+    )
+  );
+  const rightWing = h('aside', {class: 'board-wing', 'aria-label': 'Inner Journey Stages'},
+    ...RIGHT_INNER_SECTIONS.map(label =>
+      h('div', {class: 'wing-slot inner', title: label},
+        h('span', {class: 'wing-label'}, label)
+      )
+    )
+  );
+  const centerBoard = h('div', {class: 'board-center'}, ...rows);
+
   const genre = h('input', {id: 'genre', placeholder: 'Genre…', autocomplete: 'off', value: p.genre || '', ariaLabel: 'Genre',
     oninput: e => { p.genre = e.target.value; persist(p); }});
   const logline = h('textarea', {id: 'logline', rows: 2, placeholder: 'Logline…', value: p.logline,
@@ -486,8 +582,9 @@ function render() {
   main.append(h('h1', {}, p.name), genre, logline,
     h('div', {class: 'add'}, input,
       h('button', {class: 'primary', onclick: () => input.value.trim() && addItem('strip', input.value.trim())}, 'Strip toevoegen'),
-      h('button', {disabled: divCount >= MAX_DIVIDERS, title: divCount >= MAX_DIVIDERS ? `Maximaal ${MAX_DIVIDERS} scheidingsbalken` : '', onclick: () => addItem('divider')}, '+ Scheidingsbalk')),
-    ...rows,
+      h('button', {disabled: divCount >= MAX_DIVIDERS, title: divCount >= MAX_DIVIDERS ? `Maximaal ${MAX_DIVIDERS} scheidingsbalken` : '', onclick: () => addItem('divider')}, '+ Scheidingsbalk'),
+      h('button', {class: 'mh-btn', title: 'Voeg Michael Hauge turning-point strips toe', onclick: addMHStrips}, 'MH')),
+    h('div', {class: 'board-layout'}, leftWing, centerBoard, rightWing),
     panel(p, 'filmNotes', 'Algemene filmnotities'),
     panel(p, 'dialogNotes', 'Dialoognotities'),
     h('footer', {}, h('button', {onclick: resetBoard}, 'Board leegmaken')));
@@ -757,7 +854,10 @@ function rowFor(p, it, actIdx = 0) {
       h('button', {class: 'ib', title: 'Verwijder scheidingsbalk', onclick: () => removeItem(it.id)}, '×')));
     return row;
   }
-  const col = MANUAL_COLORS[it.color] || ACT_COLORS[actIdx] || ACT_COLORS[0];
+  const manual = MANUAL_COLORS[it.color];
+  const col = manual || ACT_COLORS[actIdx] || ACT_COLORS[0];
+  const textCol = manual?.text || 'var(--ink)';
+  const isMhDark = !!manual?.mhDark;
   const commit = v => { v = v.trim(); ui.editing = null; if (v) { it.text = v; persist(p); } render(); };
   const hasNotes = !!(it.notes && it.notes.trim());
   const isNoteEditing = ui.notesOpen.has(it.id);
@@ -778,7 +878,11 @@ function rowFor(p, it, actIdx = 0) {
       : h('div', {class: 'strip-content'}, txtEl);
   }
 
-  row.append(h('div', {class: 'strip' + (ui.freshId === it.id ? ' fresh' : ''), style: `--c:${col.bg};--b:${col.border}`, onpointerdown: () => clearFresh(it.id)},
+  row.append(h('div', {
+    class: 'strip' + (ui.freshId === it.id ? ' fresh' : '') + (isMhDark ? ' mh-dark' : ''),
+    style: `--c:${col.bg};--b:${col.border};--tc:${textCol}`,
+    onpointerdown: () => clearFresh(it.id)
+  },
     h('span', {class: 'grip', textContent: '⠿'}), centerContent,
     h('button', {class: 'ib color-btn', style: `--c:${col.bg};--b:${col.border}`, title: 'Kies kleur', onclick: () => { ui.colorOpen = ui.colorOpen === it.id ? null : it.id; render(); }}, dropIcon()),
     h('button', {class: 'ib' + (hasNotes || isNoteEditing ? ' on' : ''), title: isNoteEditing ? 'Sluit notitie-editor' : 'Dialoog / notities',
