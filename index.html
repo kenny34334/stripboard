@@ -83,16 +83,18 @@
   .char-field textarea{min-height:74px;padding:7px 9px;border:1px solid var(--line);border-radius:6px;background:#fff;resize:vertical;margin-top:4px}
 
   /* Feedback Subpage */
-  .fb-row{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr) 28px 32px;gap:8px;align-items:center;margin-bottom:8px}
-  .fb-card{display:flex;flex-direction:column;gap:4px;align-self:stretch;background:var(--card);border:1px solid var(--line);border-radius:6px;padding:8px 10px}
+  .fb-row{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr) 28px 32px 32px;gap:8px;align-items:center;margin-bottom:8px}
+  .fb-card{display:flex;flex-direction:column;gap:4px;align-self:stretch;background:var(--fbc,var(--card));border:1px solid var(--fbb,var(--line));border-radius:6px;padding:8px 10px}
   .fb-card label{font-size:12px;font-weight:600;color:var(--mute)}
-  .fb-card textarea{flex:1;width:100%;min-height:52px;padding:6px 8px;border:1px solid var(--line);border-radius:6px;background:#fff;resize:vertical}
+  .fb-card textarea{flex:none;width:100%;min-height:52px;padding:6px 8px;border:1px solid var(--line);border-radius:6px;background:#fff;resize:none;overflow:hidden}
   .fb-check{width:22px;height:22px;justify-self:center;cursor:pointer;accent-color:var(--mute)}
+  .fb-colors{grid-column:1/-1;display:flex;justify-content:flex-end;gap:10px;padding:2px 4px}
+  .fb-colors .dot{width:24px;height:24px}
   .fb-row.done .fb-card{background:#e5e5e1;border-color:#c9c9c2}
   .fb-row.done textarea{background:#ededea;color:var(--mute)}
   .fb-row.done .fb-action{text-decoration:line-through}
 
-  @media (max-width:600px){.fb-row{grid-template-columns:minmax(0,1fr) 32px;margin-bottom:18px}.fb-card{grid-column:1}.fb-check{grid-column:2;grid-row:1}.fb-del{grid-column:2;grid-row:2}.fb-card textarea{font-size:16px}}
+  @media (max-width:600px){.fb-row{grid-template-columns:minmax(0,1fr) 32px;margin-bottom:18px}.fb-card{grid-column:1}.fb-check{grid-column:2;grid-row:1}.fb-color{grid-column:2;grid-row:2;align-self:start}.fb-del{grid-column:2;grid-row:2;align-self:end}.fb-card textarea{font-size:16px}}
   @media (max-width:760px){.char-grid{grid-template-columns:1fr}.char-fields{grid-template-columns:1fr}.char-meta{grid-template-columns:1fr}.char-meta-del{align-self:stretch}}
   @media (max-width:600px){.ib{padding:7px 9px}.grip{display:none}main{padding:12px 10px 80px}#genre,#logline,.add input,.char-meta-col input,.char-field textarea{font-size:16px}.note-inline{display:none}.notes{margin-left:0;width:100%;font-size:16px}header button{padding:8px 10px}}
   dialog{border:none;border-radius:10px;padding:20px;min-width:320px;box-shadow:0 10px 40px #0004}
@@ -145,6 +147,12 @@ const MANUAL_COLORS = {
   red:   {bg: '#f87171', border: '#ef4444'}
 };
 const COLOR_LABELS = {green: 'Groen', red: 'Rood'};
+const FEEDBACK_COLORS = {
+  yellow: {label: 'Geel',  bg: '#fef3c0', border: '#f0dc85'},
+  pink:   {label: 'Roze',  bg: '#fbe0ec', border: '#efb8d1'},
+  blue:   {label: 'Blauw', bg: '#dbeafe', border: '#b3cdf3'},
+  green:  {label: 'Groen', bg: '#dcf3e0', border: '#b0dcb9'}
+};
 const CHARACTER_FIELDS = [
   {key: 'dramaticNeed',  label: '1. Dramatic Need',          hint: 'What does the character want to achieve in the story?'},
   {key: 'motivation',    label: '2. Motivation',             hint: 'Why do they want it?'},
@@ -233,7 +241,7 @@ function normalize(p) {
     }
   }
   const characters = Array.isArray(p.characters) ? p.characters.map(normalizeCharacter) : [];
-  const feedback = (Array.isArray(p.feedback) ? p.feedback : []).map(f => ({id: f?.id || newId(), text: String(f?.text ?? ''), action: String(f?.action ?? ''), done: !!f?.done}));
+  const feedback = (Array.isArray(p.feedback) ? p.feedback : []).map(f => ({id: f?.id || newId(), text: String(f?.text ?? ''), action: String(f?.action ?? ''), done: !!f?.done, color: FEEDBACK_COLORS[f?.color] ? f.color : null}));
   return {id: p.id || newId(), name: p.name || p.title || 'Zonder titel', genre: p.genre || '', logline: p.logline || '', filmNotes: p.filmNotes || '', dialogNotes: p.dialogNotes || '', characters, feedback, updatedAt: p.updatedAt || Date.now(), items};
 }
 function saveLocal() {
@@ -571,7 +579,7 @@ function renderFeedbackPage(main, p) {
   const counter = h('p', {class: 'char-sub'});
   const count = () => { counter.textContent = `${p.name} · ${list.filter(f => f.done).length} van ${list.length} gedaan`; };
   const add = () => {
-    const f = {id: newId(), text: '', action: '', done: false};
+    const f = {id: newId(), text: '', action: '', done: false, color: null};
     p.feedback.push(f); persist(p); render();
     document.getElementById('fbt_' + f.id)?.focus();
   };
@@ -579,17 +587,30 @@ function renderFeedbackPage(main, p) {
     const field = (key, id, label, placeholder, cls) => h('div', {class: 'fb-card'},
       h('label', {htmlFor: id}, label),
       h('textarea', {id, class: cls, rows: 2, placeholder, value: f[key],
-        oninput: e => { f[key] = e.target.value; persist(p); }}));
+        oninput: e => { f[key] = e.target.value; fitHeight(e.target); persist(p); }}));
+    const paint = el => {
+      const c = FEEDBACK_COLORS[f.color];
+      el.style.cssText = c ? `--fbc:${c.bg};--fbb:${c.border}` : '';
+    };
+    const colorBtn = h('button', {type: 'button', class: 'ib fb-color', title: 'Kies kleur', ariaLabel: 'Kies kleur',
+      onclick: () => { ui.colorOpen = ui.colorOpen === f.id ? null : f.id; render(); }}, '🎨');
     const row = h('div', {class: 'fb-row' + (f.done ? ' done' : '')},
       field('text', 'fbt_' + f.id, 'Feedback', 'Wat is er gezegd?', 'fb-text'),
       field('action', 'fba_' + f.id, 'Actiepunt', 'Waar ga je aan werken?', 'fb-action'),
       h('input', {type: 'checkbox', class: 'fb-check', checked: f.done, title: 'Gedaan', ariaLabel: 'Gedaan',
         onchange: e => { f.done = e.target.checked; row.classList.toggle('done', f.done); persist(p); count(); }}),
+      colorBtn,
       h('button', {type: 'button', class: 'ib fb-del', title: 'Verwijder feedbackpunt',
         onclick: async () => {
           if ((f.text.trim() || f.action.trim()) && !await ask({title: 'Feedbackpunt verwijderen?', text: 'De feedback en het actiepunt worden gewist.', ok: 'Verwijder', danger: true})) return;
           p.feedback = p.feedback.filter(x => x.id !== f.id); persist(p); render();
         }}, '×'));
+    paint(row);
+    if (ui.colorOpen === f.id) row.append(h('div', {class: 'fb-colors'},
+      Object.entries(FEEDBACK_COLORS).map(([k, c]) => h('button', {type: 'button', class: 'dot',
+        style: `--c:${c.bg};box-shadow:0 0 0 ${f.color === k ? '2px var(--accent)' : '1px ' + c.border}`,
+        title: f.color === k ? `${c.label} (klik nogmaals voor wit)` : c.label, ariaLabel: c.label,
+        onclick: () => { f.color = f.color === k ? null : k; ui.colorOpen = null; persist(p); render(); }}))));
     return row;
   });
   count();
@@ -600,7 +621,16 @@ function renderFeedbackPage(main, p) {
         h('button', {onclick: () => { ui.view = 'board'; render(); window.scrollTo(0, 0); }}, '← Terug naar stripboard'),
         h('button', {class: 'primary', onclick: add}, '+ Nieuw punt'))),
     ...(rows.length ? rows : [h('div', {class: 'empty'}, 'Nog geen feedback. Klik op “+ Nieuw punt”.')]));
+  main.querySelectorAll('.fb-card textarea').forEach(fitHeight);
 }
+// Laat een tekstvak meegroeien met de tekst, zonder eigen scrollbalk
+function fitHeight(ta) {
+  const y = window.scrollY;
+  ta.style.height = 'auto';
+  ta.style.height = (ta.scrollHeight + ta.offsetHeight - ta.clientHeight) + 'px';
+  window.scrollTo(0, y);
+}
+window.addEventListener('resize', () => document.querySelectorAll('.fb-card textarea').forEach(fitHeight));
 
 function panel(p, key, title) {
   const d = h('details', {class: 'panel', open: ui.panelsOpen.has(key)},
