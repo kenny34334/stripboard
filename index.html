@@ -711,6 +711,22 @@ function render() {
   const mhActive = p.items.some(isMhStrip);
   let actIdx = 0;
   const rows = p.items.map(it => {
+    if (mhActive) {
+      // MH strips define the groups: strips above/below each turning point get a different ACT color
+      const mhStage = it.type !== 'divider' ? getMhStageIndex(it.text) : -1;
+      if (mhStage >= 0) {
+        // Align group with stage index, then advance for everything after this MH strip
+        if (mhStage > actIdx) actIdx = Math.min(mhStage, ACT_COLORS.length - 1);
+        const r = rowFor(p, it, actIdx);
+        if (mhStage < ACT_COLORS.length - 1) {
+          actIdx = Math.min(mhStage + 1, ACT_COLORS.length - 1);
+        }
+        return r;
+      }
+      // Normal strip or divider between MH markers → current group color
+      return rowFor(p, it, actIdx);
+    }
+    // Without MH: dividers still define the color groups
     if (it.type === 'divider') {
       const r = rowFor(p, it, actIdx);
       actIdx = Math.min(actIdx + 1, ACT_COLORS.length - 1);
