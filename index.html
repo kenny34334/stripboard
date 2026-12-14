@@ -29,12 +29,11 @@
   .add input{flex:1;min-width:200px;padding:9px 10px;border:1px solid var(--line);border-radius:6px}
 
   /* Board with left & right 90°-rotated Hauge stage wings */
-  .board-layout{display:grid;grid-template-columns:36px minmax(0,1fr) 36px;gap:10px;align-items:stretch}
-  .board-wing{display:flex;flex-direction:column;gap:6px;padding:3px 0}
-  .wing-slot{flex:1 1 0;min-height:48px;display:flex;align-items:center;justify-content:center;background:#eaeae4;border:1px solid var(--line);border-radius:6px;overflow:hidden;position:relative}
-  .wing-slot.inner{background:#eceef5;border-color:#d5dce9}
-  .wing-label{writing-mode:vertical-rl;transform:rotate(180deg);white-space:nowrap;font-size:10px;font-weight:700;letter-spacing:.03em;color:#33332e;padding:6px 2px;line-height:1.1;max-height:100%;overflow:hidden;text-overflow:ellipsis}
-  .wing-slot.inner .wing-label{color:#29354d}
+  .board-layout{display:grid;grid-template-columns:40px minmax(0,1fr) 40px;gap:10px;align-items:stretch}
+  .board-wing{position:relative;min-height:120px}
+  .wing-slot{position:absolute;left:0;right:0;min-height:28px;display:flex;align-items:center;justify-content:center;background:var(--wb,#eaeae4);color:var(--wt,#33332e);border:1px solid var(--wd,#d5d5ce);border-radius:6px;overflow:hidden;transition:top .12s ease,height .12s ease,background-color .15s ease,border-color .15s ease,color .15s ease}
+  .wing-slot.empty-seg{background:#f1f1ed;border-style:dashed;border-color:var(--line);color:var(--mute);opacity:.75}
+  .wing-label{writing-mode:vertical-rl;transform:rotate(180deg);white-space:nowrap;font-size:12px;font-weight:700;letter-spacing:.015em;color:inherit;padding:6px 3px;line-height:1.15;max-height:100%;overflow:hidden;text-overflow:ellipsis}
   .board-center{min-width:0}
 
   .row{position:relative;padding:3px 0}
@@ -128,8 +127,8 @@
   .fb-row.done .fb-action{text-decoration:line-through}
 
   @media (max-width:760px){
-    .board-layout{grid-template-columns:28px minmax(0,1fr) 28px;gap:6px}
-    .wing-label{font-size:9px}
+    .board-layout{grid-template-columns:32px minmax(0,1fr) 32px;gap:6px}
+    .wing-label{font-size:11px}
     .char-grid{grid-template-columns:1fr}.char-fields{grid-template-columns:1fr}.char-meta{grid-template-columns:1fr}.char-meta-del{align-self:stretch}
   }
   @media (max-width:600px){
@@ -214,20 +213,20 @@ const MH_STRIPS = [
   'Turning point: Resolution'
 ];
 const LEFT_STAGE_SECTIONS = [
-  '1. Setup',
-  '2. New situation',
-  '3. Progress',
-  '4. Complications & Higher stakes',
-  '5. Final Push',
-  '6. Aftermath'
+  'Setup',
+  'New situation',
+  'Progress',
+  'Complications & Higher stakes',
+  'Final Push',
+  'Aftermath'
 ];
 const RIGHT_INNER_SECTIONS = [
-  '1 Living in Identity (protective armor)',
-  '2 Glimpses of Essence',
-  '3 Moving toward Essence',
-  '4 Committed to Essence, growing Fear',
-  '5 Living Essence with everything to lose',
-  '6 Essence realized (or trapped in Identity)'
+  'Living in Identity (protective armor)',
+  'Glimpses of Essence',
+  'Moving toward Essence',
+  'Committed to Essence, growing Fear',
+  'Living Essence with everything to lose',
+  'Essence realized (or trapped in Identity)'
 ];
 const FEEDBACK_COLORS = {
   yellow: {label: 'Geel',  bg: '#fef3c0', border: '#f0dc85'},
@@ -494,6 +493,102 @@ function renderBackup() {
   el.className = (state.projects.length && (days === null || days > 14)) ? 'warn' : '';
 }
 
+// ───────── wing sizing & strip color syncing ─────────
+function pickSegmentPalette(stripEls) {
+  if (!stripEls.length) return null;
+  const counts = new Map();
+  let best = null;
+  for (const el of stripEls) {
+    const bg = el.dataset.bg || '#fde047';
+    const border = el.dataset.border || '#eab308';
+    const text = el.dataset.text || '#1c1c1a';
+    const key = `${bg}|${border}|${text}`;
+    const next = (counts.get(key) || 0) + 1;
+    counts.set(key, next);
+    if (!best || next > best.count) {
+      best = {count: next, bg, border, text};
+    }
+  }
+  return best;
+}
+
+function syncStageWings() {
+  const layout = $('#main .board-layout');
+  const center = layout?.querySelector('.board-center');
+  const leftWing = layout?.querySelector('.board-wing.left');
+  const rightWing = layout?.querySelector('.board-wing.right');
+  if (!layout || !center || !leftWing || !rightWing) return;
+
+  const centerRect = center.getBoundingClientRect();
+  const totalHeight = Math.max(center.offsetHeight, 120);
+  leftWing.style.height = totalHeight + 'px';
+  rightWing.style.height = totalHeight + 'px';
+
+  const rowEls = [...center.querySelectorAll('.row')];
+  const segments = [];
+  let curRows = [];
+  let curStrips = [];
+
+  for (const row of rowEls) {
+    if (row.dataset.type === 'divider') {
+      segments.push({rows: curRows, strips: curStrips});
+      curRows = [];
+      curStrips = [];
+    } else {
+      curRows.push(row);
+      const strip = row.querySelector('.strip');
+      if (strip) curStrips.push(strip);
+    }
+  }
+  segments.push({rows: curRows, strips: curStrips});
+
+  const leftSlots = [...leftWing.querySelectorAll('.wing-slot')];
+  const rightSlots = [...rightWing.querySelectorAll('.wing-slot')];
+  const slotCount = leftSlots.length;
+
+  for (let i = 0; i < slotCount; i++) {
+    const lSlot = leftSlots[i];
+    const rSlot = rightSlots[i];
+    const seg = segments[i];
+
+    if (!seg || !seg.rows.length) {
+      const fallbackTop = (i * totalHeight) / slotCount;
+      const fallbackH = Math.max(24, totalHeight / slotCount - 4);
+      [lSlot, rSlot].forEach(slot => {
+        if (!slot) return;
+        slot.classList.add('empty-seg');
+        slot.style.top = fallbackTop + 'px';
+        slot.style.height = fallbackH + 'px';
+        slot.style.setProperty('--wb', '#f1f1ed');
+        slot.style.setProperty('--wd', '#e0e0da');
+        slot.style.setProperty('--wt', '#77776f');
+      });
+      continue;
+    }
+
+    const firstRect = seg.rows[0].getBoundingClientRect();
+    const lastRect = seg.rows[seg.rows.length - 1].getBoundingClientRect();
+    const top = Math.max(0, firstRect.top - centerRect.top + 3);
+    const bottom = Math.min(totalHeight, lastRect.bottom - centerRect.top - 3);
+    const height = Math.max(26, bottom - top);
+
+    const pal = pickSegmentPalette(seg.strips);
+    const bg = pal ? pal.bg : '#eaeae4';
+    const border = pal ? pal.border : '#d5d5ce';
+    const text = pal ? pal.text : '#1c1c1a';
+
+    [lSlot, rSlot].forEach(slot => {
+      if (!slot) return;
+      slot.classList.remove('empty-seg');
+      slot.style.top = top + 'px';
+      slot.style.height = height + 'px';
+      slot.style.setProperty('--wb', bg);
+      slot.style.setProperty('--wd', border);
+      slot.style.setProperty('--wt', text);
+    });
+  }
+}
+
 // ───────── render ─────────
 function render() {
   const scrollPos = window.scrollY;
@@ -557,14 +652,14 @@ function render() {
     return rowFor(p, it, actIdx);
   });
 
-  const leftWing = h('aside', {class: 'board-wing', 'aria-label': 'Six-Stage Sections'},
+  const leftWing = h('aside', {class: 'board-wing left', 'aria-label': 'Six-Stage Sections'},
     ...LEFT_STAGE_SECTIONS.map(label =>
       h('div', {class: 'wing-slot', title: label},
         h('span', {class: 'wing-label'}, label)
       )
     )
   );
-  const rightWing = h('aside', {class: 'board-wing', 'aria-label': 'Inner Journey Stages'},
+  const rightWing = h('aside', {class: 'board-wing right', 'aria-label': 'Inner Journey Stages'},
     ...RIGHT_INNER_SECTIONS.map(label =>
       h('div', {class: 'wing-slot inner', title: label},
         h('span', {class: 'wing-label'}, label)
@@ -588,6 +683,9 @@ function render() {
     panel(p, 'filmNotes', 'Algemene filmnotities'),
     panel(p, 'dialogNotes', 'Dialoognotities'),
     h('footer', {}, h('button', {onclick: resetBoard}, 'Board leegmaken')));
+
+  requestAnimationFrame(syncStageWings);
+
   if (ui.editing) main.querySelector('input.edit')?.focus({preventScroll: true});
   else if (ui.notesOpen.size === 1 && ui._focusNote) {
     const id = ui._focusNote; ui._focusNote = null;
@@ -822,14 +920,20 @@ function fitHeight(ta) {
   ta.style.height = (ta.scrollHeight + ta.offsetHeight - ta.clientHeight) + 'px';
   window.scrollTo(0, y);
 }
-window.addEventListener('resize', () => document.querySelectorAll('.fb-card textarea').forEach(fitHeight));
+window.addEventListener('resize', () => {
+  document.querySelectorAll('.fb-card textarea').forEach(fitHeight);
+  syncStageWings();
+});
 
 function panel(p, key, title) {
   const d = h('details', {class: 'panel', open: ui.panelsOpen.has(key)},
     h('summary', {}, title),
     h('textarea', {placeholder: title + '…', value: p[key] || '',
       oninput: e => { p[key] = e.target.value; persist(p); }}));
-  d.addEventListener('toggle', () => d.open ? ui.panelsOpen.add(key) : ui.panelsOpen.delete(key));
+  d.addEventListener('toggle', () => {
+    d.open ? ui.panelsOpen.add(key) : ui.panelsOpen.delete(key);
+    requestAnimationFrame(syncStageWings);
+  });
   return d;
 }
 function dropIcon() {
@@ -840,7 +944,7 @@ function dropIcon() {
   svg.append(path); return svg;
 }
 function rowFor(p, it, actIdx = 0) {
-  const row = h('div', {class: 'row', draggable: true});
+  const row = h('div', {class: 'row', draggable: true, 'data-type': it.type});
   row.addEventListener('dragstart', e => { if (ui.freshId === it.id) ui.freshId = null; ui.dragId = it.id; e.dataTransfer.effectAllowed = 'move'; e.dataTransfer.setData('text/plain', it.id); row.classList.add('dragging'); });
   row.addEventListener('dragend', () => { ui.dragId = null; clearInd(); row.classList.remove('dragging'); });
   row.addEventListener('dragover', e => {
@@ -855,9 +959,10 @@ function rowFor(p, it, actIdx = 0) {
     return row;
   }
   const manual = MANUAL_COLORS[it.color];
-  const col = manual || ACT_COLORS[actIdx] || ACT_COLORS[0];
-  const textCol = manual?.text || 'var(--ink)';
-  const isMhDark = !!manual?.mhDark;
+  const isFresh = ui.freshId === it.id;
+  const col = isFresh ? {bg: '#e5e7eb', border: '#9ca3af', text: '#1c1c1a'} : (manual || ACT_COLORS[actIdx] || ACT_COLORS[0]);
+  const textCol = col.text || '#1c1c1a';
+  const isMhDark = !isFresh && !!manual?.mhDark;
   const commit = v => { v = v.trim(); ui.editing = null; if (v) { it.text = v; persist(p); } render(); };
   const hasNotes = !!(it.notes && it.notes.trim());
   const isNoteEditing = ui.notesOpen.has(it.id);
@@ -879,8 +984,11 @@ function rowFor(p, it, actIdx = 0) {
   }
 
   row.append(h('div', {
-    class: 'strip' + (ui.freshId === it.id ? ' fresh' : '') + (isMhDark ? ' mh-dark' : ''),
+    class: 'strip' + (isFresh ? ' fresh' : '') + (isMhDark ? ' mh-dark' : ''),
     style: `--c:${col.bg};--b:${col.border};--tc:${textCol}`,
+    'data-bg': col.bg,
+    'data-border': col.border,
+    'data-text': textCol,
     onpointerdown: () => clearFresh(it.id)
   },
     h('span', {class: 'grip', textContent: '⠿'}), centerContent,
@@ -955,7 +1063,10 @@ $('#sel').onchange = e => { state.activeId = e.target.value; ui.selectedCharId =
 $('#bNew').onclick = addProject; $('#bRen').onclick = renameProject; $('#bDel').onclick = deleteProject;
 $('#bExp').onclick = exportJSON; $('#bImp').onclick = () => $('#file').click();
 $('#file').onchange = e => { e.target.files[0] && importJSON(e.target.files[0]); e.target.value = ''; };
-new ResizeObserver(() => document.documentElement.style.setProperty('--header-h', $('header').offsetHeight + 'px')).observe($('header'));
+new ResizeObserver(() => {
+  document.documentElement.style.setProperty('--header-h', $('header').offsetHeight + 'px');
+  syncStageWings();
+}).observe($('header'));
 render(); initFirebase();
 </script>
 </body>
