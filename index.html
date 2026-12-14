@@ -90,6 +90,7 @@
   .fb-card textarea:focus{border-color:var(--accent);outline:none}
   .fb-row .ib{background:transparent;border-color:transparent}
   .fb-row .ib:hover{background:#0000000d}
+  .fb-row .color-btn{justify-self:center}
   .fb-check{width:22px;height:22px;justify-self:center;cursor:pointer;accent-color:var(--mute)}
   .fb-grip{align-self:stretch;display:flex;align-items:center;justify-content:center;border:0;background:transparent;padding:0;color:var(--mute);cursor:grab;touch-action:none;user-select:none}
   .fb-row .fb-grip:hover{background:#0000000d}
@@ -602,8 +603,9 @@ function renderFeedbackPage(main, p) {
       const c = FEEDBACK_COLORS[f.color];
       el.style.cssText = c ? `--fbc:${c.bg};--fbb:${c.border}` : '';
     };
-    const colorBtn = h('button', {type: 'button', class: 'ib fb-color', title: 'Kies kleur', ariaLabel: 'Kies kleur',
-      onclick: () => { ui.colorOpen = ui.colorOpen === f.id ? null : f.id; render(); }}, '🎨');
+    const colorBtn = h('button', {type: 'button', class: 'ib color-btn fb-color', title: 'Kies kleur', ariaLabel: 'Kies kleur',
+      style: `--c:${FEEDBACK_COLORS[f.color]?.bg || '#fff'};--b:${FEEDBACK_COLORS[f.color] ? '#00000066' : '#9a9a92'}`,
+      onclick: () => { ui.colorOpen = ui.colorOpen === f.id ? null : f.id; render(); }}, dropIcon());
     const row = h('div', {class: 'fb-row' + (f.done ? ' done' : '')},
       h('button', {type: 'button', class: 'fb-grip', title: 'Sleep om te verplaatsen (of gebruik pijltjes omhoog/omlaag)', ariaLabel: 'Verplaats feedbackpunt',
         onpointerdown: e => startFeedbackDrag(e, p, f),
@@ -708,6 +710,13 @@ function panel(p, key, title) {
   d.addEventListener('toggle', () => d.open ? ui.panelsOpen.add(key) : ui.panelsOpen.delete(key));
   return d;
 }
+function dropIcon() {
+  const ns = 'http://www.w3.org/2000/svg', svg = document.createElementNS(ns, 'svg'), path = document.createElementNS(ns, 'path');
+  svg.setAttribute('class', 'color-drop'); svg.setAttribute('viewBox', '0 0 16 16'); svg.setAttribute('aria-hidden', 'true');
+  path.setAttribute('d', 'M8 1.6C8 1.6 3.3 7.1 3.3 10.6A4.7 4.7 0 0 0 12.7 10.6C12.7 7.1 8 1.6 8 1.6Z');
+  path.setAttribute('fill', 'var(--c)'); path.setAttribute('stroke', 'var(--b)'); path.setAttribute('stroke-width', '1.4'); path.setAttribute('stroke-linejoin', 'round');
+  svg.append(path); return svg;
+}
 function rowFor(p, it, actIdx = 0) {
   const row = h('div', {class: 'row', draggable: true});
   row.addEventListener('dragstart', e => { if (ui.freshId === it.id) ui.freshId = null; ui.dragId = it.id; e.dataTransfer.effectAllowed = 'move'; e.dataTransfer.setData('text/plain', it.id); row.classList.add('dragging'); });
@@ -746,7 +755,7 @@ function rowFor(p, it, actIdx = 0) {
 
   row.append(h('div', {class: 'strip' + (ui.freshId === it.id ? ' fresh' : ''), style: `--c:${col.bg};--b:${col.border}`, onpointerdown: () => clearFresh(it.id)},
     h('span', {class: 'grip', textContent: '⠿'}), centerContent,
-    h('button', {class: 'ib color-btn', style: `--c:${col.bg};--b:${col.border}`, title: 'Kies kleur', onclick: () => { ui.colorOpen = ui.colorOpen === it.id ? null : it.id; render(); }}, (() => { const svg = document.createElementNS('http://www.w3.org/2000/svg', 'svg');svg.setAttribute('class', 'color-drop'); svg.setAttribute('viewBox', '0 0 16 16'); svg.setAttribute('aria-hidden', 'true');const path = document.createElementNS('http://www.w3.org/2000/svg', 'path');path.setAttribute('d', 'M8 1.6C8 1.6 3.3 7.1 3.3 10.6A4.7 4.7 0 0 0 12.7 10.6C12.7 7.1 8 1.6 8 1.6Z');path.setAttribute('fill', 'var(--c)'); path.setAttribute('stroke', 'var(--b)'); path.setAttribute('stroke-width', '1.4');path.setAttribute('stroke-linejoin', 'round'); svg.append(path); return svg; })()),
+    h('button', {class: 'ib color-btn', style: `--c:${col.bg};--b:${col.border}`, title: 'Kies kleur', onclick: () => { ui.colorOpen = ui.colorOpen === it.id ? null : it.id; render(); }}, dropIcon()),
     h('button', {class: 'ib' + (hasNotes || isNoteEditing ? ' on' : ''), title: isNoteEditing ? 'Sluit notitie-editor' : 'Dialoog / notities',
       onclick: () => isNoteEditing ? closeNoteEditor() : openNoteEditor()}, '✒️'),
     h('button', {class: 'ib' + (it.visuals?.length ? ' on' : ''), title: 'Visuals',
