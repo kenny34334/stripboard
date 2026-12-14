@@ -209,20 +209,20 @@ const MH_STRIPS = [
   'Turning point: Resolution'
 ];
 const LEFT_STAGE_SECTIONS = [
-  'Setup',
-  'New situation',
-  'Progress',
-  'Complications & Higher stakes',
-  'Final Push',
-  'Aftermath'
+  '1. Setup',
+  '2. New situation',
+  '3. Progress',
+  '4. Complications & Higher stakes',
+  '5. Final Push',
+  '6. Aftermath'
 ];
 const RIGHT_INNER_SECTIONS = [
-  'Living in Identity (protective armor)',
-  'Glimpses of Essence',
-  'Moving toward Essence',
-  'Committed to Essence, growing Fear',
-  'Living Essence with everything to lose',
-  'Essence realized (or trapped in Identity)'
+  '1. Living in Identity (protective armor)',
+  '2. Glimpses of Essence',
+  '3. Moving toward Essence',
+  '4. Committed to Essence, growing Fear',
+  '5. Living Essence with everything to lose',
+  '6. Essence realized (or trapped in Identity)'
 ];
 const FEEDBACK_COLORS = {
   yellow: {label: 'Geel',  bg: '#fef3c0', border: '#f0dc85'},
@@ -306,6 +306,16 @@ function newProject(name) {
 }
 function isMhStrip(it) {
   return !!(it && it.type !== 'divider' && (it.mhLocked || it.color === 'mhDark' || MH_STRIPS.includes(it.text) || it.text === 'Turning point: Major setback'));
+}
+function getMhStageIndex(text) {
+  const norm = String(text || '').trim().toLowerCase();
+  if (norm === 'turning point: opportunity 10%') return 0;
+  if (norm === 'turning point: change of plans 25%') return 1;
+  if (norm === 'turning point: point of no return 50%') return 2;
+  if (norm === 'turning point: major setback 75%' || norm === 'turning point: major setback') return 3;
+  if (norm === 'turning point: climax 90–99%' || norm === 'turning point: climax 90-99%') return 4;
+  if (norm === 'turning point: resolution') return 5;
+  return -1;
 }
 function normalize(p) {
   let divCount = 0;
@@ -510,16 +520,18 @@ function renderBackup() {
   el.className = (state.projects.length && (days === null || days > 14)) ? 'warn' : '';
 }
 
-// ───────── wing sizing & exact strip color syncing ─────────
-function pickDominantStripColor(stripEls, actIdx) {
-  const fallback = ACT_COLORS[actIdx] || ACT_COLORS[0];
-  if (!stripEls.length) {
-    return {bg: fallback.bg, text: '#1c1c1a'};
+// ───────── wing sizing & majority strip color syncing by MH blocks ─────────
+function pickMajorityStripColor(stripEls) {
+  // Count colors of regular story strips first; fall back to MH grey if section has no story strips
+  const storyStrips = stripEls.filter(s => !s.classList.contains('mh-locked'));
+  const pool = storyStrips.length ? storyStrips : stripEls;
+  if (!pool.length) {
+    return {bg: MH_COLOR.bg, text: MH_COLOR.text};
   }
   const counts = new Map();
   let best = null;
-  for (const s of stripEls) {
-    const bg = s.dataset.bg || fallback.bg;
+  for (const s of pool) {
+    const bg = s.dataset.bg || MH_COLOR.bg;
     const text = s.dataset.text || '#1c1c1a';
     const key = `${bg}|${text}`;
     const count = (counts.get(key) || 0) + 1;
@@ -528,43 +540,7 @@ function pickDominantStripColor(stripEls, actIdx) {
       best = {count, bg, text};
     }
   }
-  return best || {bg: fallback.bg, text: '#1c1c1a'};
-}
-
-function applySegmentColors(slot, stripEls, slotTop, slotHeight, actIdx) {
-  slot.querySelectorAll('.seg-bands').forEach(n => n.remove());
-  const dom = pickDominantStripColor(stripEls, actIdx);
-  slot.style.setProperty('--wb', dom.bg);
-  slot.style.setProperty('--wt', dom.text);
-
-  if (stripEls.length <= 1) return;
-
-  const uniqueColors = new Set(stripEls.map(s => s.dataset.bg || dom.bg));
-  if (uniqueColors.size <= 1) return;
-
-  const bands = h('div', {
-    class: 'seg-bands',
-    style: 'position:absolute;inset:0;pointer-events:none;z-index:0'
-  });
-
-  const center = slot.closest('.board-layout')?.querySelector('.board-center');
-  const centerTop = center ? center.getBoundingClientRect().top : 0;
-
-  stripEls.forEach((s, idx) => {
-    const sr = s.getBoundingClientRect();
-    const nextSr = stripEls[idx + 1]?.getBoundingClientRect();
-    const bandTop = idx === 0 ? 0 : Math.max(0, sr.top - centerTop - slotTop);
-    const bandBottom = idx === stripEls.length - 1
-      ? slotHeight
-      : Math.min(slotHeight, ((sr.bottom + nextSr.top) / 2) - centerTop - slotTop);
-    const hPx = Math.max(1, bandBottom - bandTop);
-
-    bands.append(h('div', {
-      style: `position:absolute;left:0;right:0;top:${bandTop}px;height:${hPx}px;background:${s.dataset.bg || dom.bg}`
-    }));
-  });
-
-  slot.prepend(bands);
+  return best || {bg: MH_COLOR.bg, text: '#1c1c1a'};
 }
 
 function syncStageWings() {
@@ -579,28 +555,54 @@ function syncStageWings() {
   leftWing.style.height = totalHeight + 'px';
   rightWing.style.height = totalHeight + 'px';
 
-  // Split rows into segments separated strictly by divider rows
-  const rowEls = [...center.querySelectorAll('.row')];
-  const segments = [];
-  let curRows = [];
-  let curStrips = [];
-
-  for (const row of rowEls) {
-    if (row.dataset.type === 'divider') {
-      segments.push({rows: curRows, strips: curStrips});
-      curRows = [];
-      curStrips = [];
-    } else {
-      curRows.push(row);
-      const strip = row.querySelector('.strip');
-      if (strip) curStrips.push(strip);
-    }
-  }
-  segments.push({rows: curRows, strips: curStrips});
-
   const leftSlots = [...leftWing.querySelectorAll('.wing-slot')];
   const rightSlots = [...rightWing.querySelectorAll('.wing-slot')];
   const slotCount = leftSlots.length;
+
+  const rowEls = [...center.querySelectorAll('.row')];
+  const mhMarkers = [];
+  rowEls.forEach((row, idx) => {
+    const stageIdx = Number(row.dataset.mhStage);
+    if (Number.isInteger(stageIdx) && stageIdx >= 0 && stageIdx < slotCount) {
+      mhMarkers.push({stageIdx, rowIdx: idx});
+    }
+  });
+
+  // Hide stage wings when no MH blocks are present on the board
+  if (!mhMarkers.length) {
+    for (let i = 0; i < slotCount; i++) {
+      [leftSlots[i], rightSlots[i]].forEach(slot => {
+        if (slot) slot.classList.add('hidden-seg');
+      });
+    }
+    return;
+  }
+
+  // Group rows into the 6 MH stages bounded by the MH turning-point strips:
+  // 0: up to Opportunity 10%
+  // 1: after Opportunity 10% -> Change of plans 25%
+  // 2: after Change of plans 25% -> Point of no return 50%
+  // 3: after Point of no return 50% -> Major setback 75%
+  // 4: after Major setback 75% -> Climax 90–99%
+  // 5: after Climax 90–99% -> Resolution (plus any trailing rows)
+  const segments = Array.from({length: slotCount}, () => ({rows: [], strips: []}));
+  let currentStage = 0;
+
+  rowEls.forEach((row, idx) => {
+    const marker = mhMarkers.find(m => m.rowIdx === idx);
+    if (marker && marker.stageIdx > currentStage) {
+      currentStage = marker.stageIdx;
+    }
+
+    const bucket = Math.min(currentStage, slotCount - 1);
+    segments[bucket].rows.push(row);
+    const strip = row.querySelector('.strip');
+    if (strip) segments[bucket].strips.push(strip);
+
+    if (marker && marker.stageIdx < slotCount - 1) {
+      currentStage = marker.stageIdx + 1;
+    }
+  });
 
   for (let i = 0; i < slotCount; i++) {
     const lSlot = leftSlots[i];
@@ -609,26 +611,25 @@ function syncStageWings() {
 
     if (!seg || !seg.rows.length) {
       [lSlot, rSlot].forEach(slot => {
-        if (!slot) return;
-        slot.classList.add('hidden-seg');
-        slot.querySelectorAll('.seg-bands').forEach(n => n.remove());
+        if (slot) slot.classList.add('hidden-seg');
       });
       continue;
     }
 
-    const firstStrip = seg.rows[0].querySelector('.strip') || seg.rows[0];
-    const lastStrip = seg.rows[seg.rows.length - 1].querySelector('.strip') || seg.rows[seg.rows.length - 1];
-    const top = Math.max(0, firstStrip.getBoundingClientRect().top - centerRect.top);
-    const bottom = Math.min(totalHeight, lastStrip.getBoundingClientRect().bottom - centerRect.top);
+    const firstEl = seg.rows[0].querySelector('.strip, .divider') || seg.rows[0];
+    const lastEl = seg.rows[seg.rows.length - 1].querySelector('.strip, .divider') || seg.rows[seg.rows.length - 1];
+    const top = Math.max(0, firstEl.getBoundingClientRect().top - centerRect.top);
+    const bottom = Math.min(totalHeight, lastEl.getBoundingClientRect().bottom - centerRect.top);
     const height = Math.max(16, bottom - top);
-    const actIdx = Math.min(i, ACT_COLORS.length - 1);
+    const maj = pickMajorityStripColor(seg.strips);
 
     [lSlot, rSlot].forEach(slot => {
       if (!slot) return;
       slot.classList.remove('hidden-seg');
       slot.style.top = top + 'px';
       slot.style.height = height + 'px';
-      applySegmentColors(slot, seg.strips, top, height, actIdx);
+      slot.style.setProperty('--wb', maj.bg);
+      slot.style.setProperty('--wt', maj.text);
     });
   }
 }
@@ -989,7 +990,13 @@ function dropIcon() {
   svg.append(path); return svg;
 }
 function rowFor(p, it, actIdx = 0) {
-  const row = h('div', {class: 'row', draggable: true, 'data-type': it.type});
+  const mhStage = it.type !== 'divider' ? getMhStageIndex(it.text) : -1;
+  const row = h('div', {
+    class: 'row',
+    draggable: true,
+    'data-type': it.type,
+    ...(mhStage >= 0 ? {'data-mh-stage': String(mhStage)} : {})
+  });
   row.addEventListener('dragstart', e => { if (ui.freshId === it.id) ui.freshId = null; ui.dragId = it.id; e.dataTransfer.effectAllowed = 'move'; e.dataTransfer.setData('text/plain', it.id); row.classList.add('dragging'); });
   row.addEventListener('dragend', () => { ui.dragId = null; clearInd(); row.classList.remove('dragging'); });
   row.addEventListener('dragover', e => {
