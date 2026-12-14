@@ -45,7 +45,7 @@
   .swatches .dot{width:24px;height:24px}
   .notes{width:calc(100% - 28px);margin:4px 0 0 28px;min-height:64px;padding:6px 9px;border:1px solid var(--accent);border-radius:5px;background:#fffef6;font:700 9pt/1.35 "Courier New",Courier,monospace;resize:vertical}
   .divider{display:flex;align-items:center;gap:8px;padding:4px 0}
-  .divider .bar{flex:1;height:8px;background:#222;border-radius:3px}
+  .divider .bar{flex:1;height:8px;background:#111;border-radius:3px}
   .divider .grip{font-size:13px}
   .empty{text-align:center;color:var(--mute);padding:60px 0}
   .panel{margin-top:12px;background:var(--card);border:1px solid var(--line);border-radius:6px}
@@ -153,16 +153,18 @@ const FIREBASE_CONFIG = {
 // ───────── helpers ─────────
 const $ = s => document.querySelector(s);
 const LS = 'stripboard.v2', LS_BK = 'stripboard.lastBackup';
+const MAX_DIVIDERS = 3;
 const ACT_COLORS = [
-  {bg: '#fde047', border: '#eab308'}, // Geel (Akte 1)
-  {bg: '#fbcfe8', border: '#f472b6'}, // Roze (Akte 2)
-  {bg: '#93c5fd', border: '#60a5fa'}  // Blauw (Akte 3)
+  {bg: '#fde047', border: '#eab308'}, // Yellow (Act 1)
+  {bg: '#fbcfe8', border: '#f472b6'}, // Pink (Act 2)
+  {bg: '#93c5fd', border: '#60a5fa'}  // Blue (Act 3)
 ];
 const MANUAL_COLORS = {
   green: {bg: '#86efac', border: '#4ade80'},
-  red:   {bg: '#f87171', border: '#ef4444'}
+  red:   {bg: '#f87171', border: '#ef4444'},
+  brown: {bg: '#d6a87c', border: '#a87548'}
 };
-const COLOR_LABELS = {green: 'Groen', red: 'Rood'};
+const COLOR_LABELS = {green: 'Groen', red: 'Rood', brown: 'Bruin'};
 const FEEDBACK_COLORS = {
   yellow: {label: 'Geel',  bg: '#fef3c0', border: '#f0dc85'},
   pink:   {label: 'Roze',  bg: '#fbe0ec', border: '#efb8d1'},
@@ -170,25 +172,25 @@ const FEEDBACK_COLORS = {
   green:  {label: 'Groen', bg: '#dcf3e0', border: '#b0dcb9'}
 };
 const CHARACTER_FIELDS = [
-  {key: 'dramaticNeed', label: '1. Uiterlijke motivatie', hint: 'Welk zichtbaar doel wil het personage aan het einde bereikt hebben?'},
-  {key: 'obstacles',    label: '2. Uiterlijk conflict',   hint: 'Waardoor lijkt dat doel onhaalbaar?'},
-  {key: 'longing',      label: '3. Verlangen',            hint: 'Welke diepere wens negeert het, of belijdt het alleen met de mond?'},
-  {key: 'wound',        label: '4. Wond',                 hint: 'Welke pijnlijke gebeurtenis uit het verleden werkt nog door?'},
-  {key: 'belief',       label: '5. Overtuiging',          hint: 'Welke onjuiste conclusie heeft het daaruit getrokken?'},
-  {key: 'fear',         label: '6. Angst',                hint: 'Wat wil het koste wat kost niet nog eens meemaken?'},
-  {key: 'identity',     label: '7. Identiteit',           hint: 'Welk emotioneel pantser draagt het om zichzelf te beschermen?'},
-  {key: 'essence',      label: '8. Essentie',             hint: 'Wie zou het zijn zonder dat pantser?'},
-  {key: 'characterArc', label: '9. Karakterontwikkeling', hint: 'Hoe beweegt het van identiteit naar essentie, en waar valt het terug?'}
+  {key: 'dramaticNeed', label: '1. Outer Motivation & Goal',   hint: 'What tangible outer goal or objective does the hero want to achieve by the end of the story?'},
+  {key: 'obstacles',    label: '2. Obstacles & Opposition',    hint: 'What external forces, antagonists, or circumstances stand in the way of the outer goal?'},
+  {key: 'longing',      label: '3. Inner Longing',            hint: 'What deeper emotional truth or fulfillment does the character secretly yearn for?'},
+  {key: 'wound',        label: '4. Past Wound',                hint: 'What past emotional injury or formative experience drives their defensive behavior?'},
+  {key: 'belief',       label: '5. Limiting Belief',           hint: 'What false conclusion about themselves or others did they form from their wound?'},
+  {key: 'fear',         label: '6. Core Fear',                 hint: 'What emotional pain or vulnerability are they most afraid to confront or risk?'},
+  {key: 'identity',     label: '7. Identity (False Self)',     hint: 'What protective mask, role, or armor do they wear to stay safe and win approval?'},
+  {key: 'essence',      label: '8. Essence (True Self)',       hint: 'Who is the character authentically beneath the armor when acting from courage?'},
+  {key: 'characterArc', label: '9. Character Arc',             hint: 'How do they move from Identity toward Essence, including setbacks and moments of retreat?'}
 ];
 const HAUGE_STAGES = [
-  ['1. Opzet', 'De kans (10%)', 'Leeft in de identiteit'],
-  ['2. Nieuwe situatie', 'Verandering van plan (25%)', 'Vangt een glimp op van de essentie'],
-  ['3. Vooruitgang', 'Punt zonder terugkeer (50%)', 'Beweegt richting essentie'],
-  ['4. Complicaties', 'Grote tegenslag (75%)', 'Gaat er volledig voor, met groeiende angst'],
-  ['5. Laatste krachtinspanning', 'Climax (90–99%)', 'Leeft de essentie'],
-  ['6. Nasleep', 'Einde', 'Het nieuwe leven']
+  ['1. Setup (~0–10%)', 'Opportunity (~10%)', 'Living in Identity (protective armor)'],
+  ['2. New Situation (~10–25%)', 'Change of Plans (~25%)', 'Glimpses of Essence'],
+  ['3. Progress (~25–50%)', 'Point of No Return (~50%)', 'Moving toward Essence'],
+  ['4. Complications & Higher Stakes (~50–75%)', 'Major Setback (~75%)', 'Committed to Essence, growing Fear'],
+  ['5. Final Push (~75–99%)', 'Climax (~90–99%)', 'Living Essence with everything to lose'],
+  ['6. Aftermath (~99–100%)', 'Resolution', 'Essence realized (or trapped in Identity)']
 ];
-const HAUGE_SENTENCE = 'My hero wants [visible goal], but to get it they must risk [fear] and let go of [identity].';
+const HAUGE_SENTENCE = 'My hero wants [visible outer goal], but to get it they must risk [core fear] and let go of [identity].';
 const MAX_VISUALS = 4, MAX_PROJECT_SIZE = 950000;
 const newId = () => Math.random().toString(36).slice(2, 10) + Date.now().toString(36).slice(-4);
 function h(tag, props = {}, ...kids) {
@@ -249,7 +251,7 @@ function normalize(p) {
   for (const it of (p.items || p.strips || [])) {
     const isDiv = it.type === 'divider' || it.isDivider;
     if (isDiv) {
-      if (divCount >= 2) continue;
+      if (divCount >= MAX_DIVIDERS) continue;
       divCount++;
       items.push({id: it.id || newId(), type: 'divider'});
     } else {
@@ -366,7 +368,7 @@ function deleteCharacter(p, charId) {
 }
 function addItem(type, text) {
   const p = cur(); if (!p) return;
-  if (type === 'divider' && p.items.filter(i => i.type === 'divider').length >= 2) return;
+  if (type === 'divider' && p.items.filter(i => i.type === 'divider').length >= MAX_DIVIDERS) return;
   const item = type === 'divider' ? {id: newId(), type} : {id: newId(), type, text, color: null, notes: ''};
   p.items.splice(middleIndex(), 0, item);
   if (type === 'strip') ui.freshId = item.id;
@@ -469,7 +471,7 @@ function render() {
   const rows = p.items.map(it => {
     if (it.type === 'divider') {
       const r = rowFor(p, it, actIdx);
-      actIdx = Math.min(actIdx + 1, 2);
+      actIdx = Math.min(actIdx + 1, ACT_COLORS.length - 1);
       return r;
     }
     return rowFor(p, it, actIdx);
@@ -484,7 +486,7 @@ function render() {
   main.append(h('h1', {}, p.name), genre, logline,
     h('div', {class: 'add'}, input,
       h('button', {class: 'primary', onclick: () => input.value.trim() && addItem('strip', input.value.trim())}, 'Strip toevoegen'),
-      h('button', {disabled: divCount >= 2, title: divCount >= 2 ? 'Maximaal 2 scheidingsbalken (3 aktes)' : '', onclick: () => addItem('divider')}, '+ Scheidingsbalk')),
+      h('button', {disabled: divCount >= MAX_DIVIDERS, title: divCount >= MAX_DIVIDERS ? `Maximaal ${MAX_DIVIDERS} scheidingsbalken` : '', onclick: () => addItem('divider')}, '+ Scheidingsbalk')),
     ...rows,
     panel(p, 'filmNotes', 'Algemene filmnotities'),
     panel(p, 'dialogNotes', 'Dialoognotities'),
@@ -507,7 +509,7 @@ function renderCharactersPage(main, p) {
   const headerRow = h('div', {class: 'char-top'},
     h('div', {},
       h('h1', {}, 'Character Profiles'),
-      h('p', {class: 'char-sub'}, `${p.name} · Kern, motivatie, conflict en ontwikkeling`)
+      h('p', {class: 'char-sub'}, `${p.name} · Michael Hauge character & inner-journey framework`)
     ),
     h('div', {style: 'display:flex;gap:8px;flex-wrap:wrap'},
       h('button', {onclick: () => { ui.view = 'board'; render(); window.scrollTo(0, 0); }}, '← Terug naar stripboard'),
@@ -549,7 +551,7 @@ function renderCharactersPage(main, p) {
       id: 'charRole',
       type: 'text',
       value: activeChar.role,
-      placeholder: 'Rol (bijv. Protagonist)…',
+      placeholder: 'Role (e.g. Hero / Protagonist)…',
       oninput: e => { activeChar.role = e.target.value; persist(p); updateSidebarLabels(main, chars, activeChar.id); }
     });
     const delBtn = h('button', {
@@ -562,7 +564,7 @@ function renderCharactersPage(main, p) {
     }, 'Verwijder');
 
     const sentence = h('textarea', {
-      class: 'char-test-line', rows: 2, ariaLabel: 'Testzin',
+      class: 'char-test-line', rows: 2, ariaLabel: 'The Test Sentence',
       value: activeChar.fields.testSentence || HAUGE_SENTENCE,
       oninput: e => { const t = e.target.value; activeChar.fields.testSentence = t === HAUGE_SENTENCE ? '' : t; persist(p); },
       onblur: e => { if (!e.target.value.trim()) { e.target.value = HAUGE_SENTENCE; activeChar.fields.testSentence = ''; persist(p); } }
@@ -573,7 +575,7 @@ function renderCharactersPage(main, p) {
       h('textarea', {
         id: 'cf_' + f.key,
         value: activeChar.fields[f.key] || '',
-        placeholder: 'Notities…',
+        placeholder: 'Notes…',
         oninput: e => { activeChar.fields[f.key] = e.target.value; persist(p); }
       })
     ));
@@ -585,11 +587,11 @@ function renderCharactersPage(main, p) {
         delBtn
       ),
       h('div', {class: 'char-fields'}, ...fieldEls),
-      h('div', {class: 'char-test'}, h('strong', {}, 'De testzin'), sentence),
+      h('div', {class: 'char-test'}, h('strong', {}, 'The Test Sentence'), sentence),
       h('details', {class: 'char-stages', open: ui.panelsOpen.has('stages'), ontoggle: e => e.target.open ? ui.panelsOpen.add('stages') : ui.panelsOpen.delete('stages')},
-        h('summary', {}, 'Structuur in zes fasen (Michael Hauge)'),
+        h('summary', {}, 'Six-Stage Plot Structure (Michael Hauge)'),
         h('table', {},
-          h('tr', {}, ['Fase', 'Keerpunt dat de fase afsluit', 'Innerlijke reis'].map(t => h('th', {}, t))),
+          h('tr', {}, ['Stage', 'Turning Point Closing Stage', 'Inner Journey'].map(t => h('th', {}, t))),
           HAUGE_STAGES.map(r => h('tr', {}, r.map(t => h('td', {}, t))))))
     );
   }
@@ -611,7 +613,6 @@ function updateSidebarLabels(main, chars, activeId) {
 }
 
 function renderFeedbackPage(main, p) {
-  // open punten boven, afgevinkte onderaan (volgorde binnen elke groep blijft)
   const list = p.feedback = [...(p.feedback || [])].sort((a, b) => a.done - b.done);
   const counter = h('p', {class: 'char-sub'});
   const count = () => { counter.textContent = `${p.name} · ${list.filter(f => f.done).length} van ${list.length} gedaan`; };
@@ -649,7 +650,6 @@ function renderFeedbackPage(main, p) {
       h('input', {type: 'checkbox', class: 'fb-check', checked: f.done, title: 'Gedaan', ariaLabel: 'Gedaan',
         onchange: e => {
           f.done = e.target.checked;
-          // afgevinkt: helemaal onderaan; weer open: onder de andere open punten
           const rest = p.feedback.filter(x => x.id !== f.id), i = f.done ? -1 : rest.findIndex(x => x.done);
           rest.splice(i < 0 ? rest.length : i, 0, f);
           p.feedback = rest; persist(p); render();
@@ -686,7 +686,6 @@ function moveFeedback(p, id, targetId, after) {
   rest.splice(rest.findIndex(x => x.id === targetId) + (after ? 1 : 0), 0, it);
   p.feedback = rest; persist(p); render();
 }
-// Slepen met muis of vinger; open en afgevinkte punten blijven elk in hun eigen groep
 function startFeedbackDrag(e, p, f) {
   if (e.button !== 0) return;
   e.preventDefault();
@@ -720,7 +719,6 @@ function startFeedbackDrag(e, p, f) {
   window.addEventListener('pointerup', end);
   window.addEventListener('pointercancel', end);
 }
-// Laat een tekstvak meegroeien met de tekst, zonder eigen scrollbalk
 function fitHeight(ta) {
   const y = window.scrollY;
   ta.style.height = 'auto';
