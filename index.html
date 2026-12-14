@@ -82,6 +82,13 @@
   .char-field .hint{font-size:12px;color:var(--mute)}
   .char-field textarea{min-height:74px;padding:7px 9px;border:1px solid var(--line);border-radius:6px;background:#fff;resize:vertical;margin-top:4px}
 
+  .char-test,.char-stages{margin-top:14px;border:1px solid var(--line);border-radius:6px;padding:10px 12px}
+  .char-test{background:#eef3fd;border-color:#c7d7f9}
+  .char-test p{margin:4px 0 0;font-style:italic}
+  .char-stages summary{cursor:pointer;font-weight:600}
+  .char-stages table{width:100%;border-collapse:collapse;margin-top:8px;font-size:13px}
+  .char-stages th,.char-stages td{text-align:left;padding:6px 8px 6px 0;border-bottom:1px solid var(--line);vertical-align:top}
+
   /* Feedback Subpage */
   .fb-row{display:grid;position:relative;grid-template-columns:24px minmax(0,1fr) minmax(0,1fr) 28px 32px 32px;column-gap:8px;align-items:center;margin-bottom:10px;padding:8px 10px;background:var(--fbc,var(--card));border:1px solid var(--fbb,var(--line));border-radius:8px}
   .fb-card{display:flex;flex-direction:column;gap:2px;align-self:stretch}
@@ -163,17 +170,28 @@ const FEEDBACK_COLORS = {
   green:  {label: 'Groen', bg: '#dcf3e0', border: '#b0dcb9'}
 };
 const CHARACTER_FIELDS = [
-  {key: 'dramaticNeed',  label: '1. Dramatic Need',          hint: 'What does the character want to achieve in the story?'},
-  {key: 'motivation',    label: '2. Motivation',             hint: 'Why do they want it?'},
-  {key: 'obstacles',     label: '3. Obstacles',              hint: "What's standing in their way?"},
-  {key: 'stakes',        label: '4. Stakes',                 hint: 'What happens if they fail?'},
-  {key: 'pointOfView',   label: '5. Point of View',          hint: 'How do they see the world?'},
-  {key: 'attitude',      label: '6. Attitude',               hint: 'What is their general attitude towards life and other people?'},
-  {key: 'personality',   label: '7. Personality',            hint: 'What are their defining character traits?'},
-  {key: 'background',    label: '8. Background / Biography', hint: 'What happened in their life before the story begins?'},
-  {key: 'characterArc',  label: '9. Character Arc',          hint: 'How do they change throughout the story?'},
-  {key: 'relationships', label: '10. Relationships',         hint: 'How do they relate to the other important characters?'}
+  {key: 'dramaticNeed', label: '1. Uiterlijke motivatie', hint: 'Welk zichtbaar doel wil het personage aan het einde bereikt hebben?'},
+  {key: 'obstacles',    label: '2. Uiterlijk conflict',   hint: 'Waardoor lijkt dat doel onhaalbaar?'},
+  {key: 'longing',      label: '3. Verlangen',            hint: 'Welke diepere wens negeert het, of belijdt het alleen met de mond?'},
+  {key: 'wound',        label: '4. Wond',                 hint: 'Welke pijnlijke gebeurtenis uit het verleden werkt nog door?'},
+  {key: 'belief',       label: '5. Overtuiging',          hint: 'Welke onjuiste conclusie heeft het daaruit getrokken?'},
+  {key: 'fear',         label: '6. Angst',                hint: 'Wat wil het koste wat kost niet nog eens meemaken?'},
+  {key: 'identity',     label: '7. Identiteit',           hint: 'Welk emotioneel pantser draagt het om zichzelf te beschermen?'},
+  {key: 'essence',      label: '8. Essentie',             hint: 'Wie zou het zijn zonder dat pantser?'},
+  {key: 'characterArc', label: '9. Karakterontwikkeling', hint: 'Hoe beweegt het van identiteit naar essentie, en waar valt het terug?'}
 ];
+const HAUGE_STAGES = [
+  ['1. Opzet', 'De kans (10%)', 'Leeft in de identiteit'],
+  ['2. Nieuwe situatie', 'Verandering van plan (25%)', 'Vangt een glimp op van de essentie'],
+  ['3. Vooruitgang', 'Punt zonder terugkeer (50%)', 'Beweegt richting essentie'],
+  ['4. Complicaties', 'Grote tegenslag (75%)', 'Gaat er volledig voor, met groeiende angst'],
+  ['5. Laatste krachtinspanning', 'Climax (90–99%)', 'Leeft de essentie'],
+  ['6. Nasleep', 'Einde', 'Het nieuwe leven']
+];
+function haugeSentence(c) {
+  const v = k => (c.fields[k] || '').trim().replace(/[.!?]+$/, '') || '…';
+  return `${c.name || 'Mijn held'} wil ${v('dramaticNeed')}, maar moet daarvoor ${v('fear')} riskeren en ${v('identity')} loslaten.`;
+}
 const MAX_VISUALS = 4, MAX_PROJECT_SIZE = 950000;
 const newId = () => Math.random().toString(36).slice(2, 10) + Date.now().toString(36).slice(-4);
 function h(tag, props = {}, ...kids) {
@@ -213,7 +231,7 @@ function createCharacter(name = 'Nieuw personage', role = '') {
   return {id: newId(), name, role, fields: emptyCharFields()};
 }
 function normalizeCharacter(c) {
-  const base = emptyCharFields();
+  const base = {...(c?.fields || {}), ...emptyCharFields()};
   for (const f of CHARACTER_FIELDS) {
     base[f.key] = String(c?.fields?.[f.key] ?? c?.[f.key] ?? '');
   }
@@ -518,7 +536,7 @@ function renderCharactersPage(main, p) {
   let card;
   if (!activeChar) {
     card = h('div', {class: 'char-card'},
-      h('p', {style: 'color:var(--mute);margin:0 0 12px'}, 'Nog geen personages. Maak een personage aan om de 10 profielvelden in te vullen.'),
+      h('p', {style: 'color:var(--mute);margin:0 0 12px'}, 'Nog geen personages. Maak een personage aan om de 9 profielvelden in te vullen.'),
       h('button', {class: 'primary', onclick: () => addCharacter(p)}, '+ Nieuw personage')
     );
   } else {
@@ -528,7 +546,7 @@ function renderCharactersPage(main, p) {
       type: 'text',
       value: activeChar.name,
       placeholder: 'Naam personage…',
-      oninput: e => { activeChar.name = e.target.value; persist(p); updateSidebarLabels(main, chars, activeChar.id); }
+      oninput: e => { activeChar.name = e.target.value; sentence.textContent = haugeSentence(activeChar); persist(p); updateSidebarLabels(main, chars, activeChar.id); }
     });
     const roleInp = h('input', {
       id: 'charRole',
@@ -546,6 +564,7 @@ function renderCharactersPage(main, p) {
       }
     }, 'Verwijder');
 
+    const sentence = h('p', {class: 'char-test-line'}, haugeSentence(activeChar));
     const fieldEls = CHARACTER_FIELDS.map(f => h('div', {class: 'char-field'},
       h('label', {for: 'cf_' + f.key}, f.label),
       h('span', {class: 'hint'}, f.hint),
@@ -553,17 +572,23 @@ function renderCharactersPage(main, p) {
         id: 'cf_' + f.key,
         value: activeChar.fields[f.key] || '',
         placeholder: 'Notities…',
-        oninput: e => { activeChar.fields[f.key] = e.target.value; persist(p); }
+        oninput: e => { activeChar.fields[f.key] = e.target.value; sentence.textContent = haugeSentence(activeChar); persist(p); }
       })
     ));
 
     card = h('div', {class: 'char-card'},
       h('div', {class: 'char-meta'},
-        h('div', {class: 'char-meta-col'}, h('label', {for: 'charName'}, 'Name'), nameInp),
-        h('div', {class: 'char-meta-col'}, h('label', {for: 'charRole'}, 'Role'), roleInp),
+        h('div', {class: 'char-meta-col'}, h('label', {for: 'charName'}, 'Naam'), nameInp),
+        h('div', {class: 'char-meta-col'}, h('label', {for: 'charRole'}, 'Rol'), roleInp),
         delBtn
       ),
-      h('div', {class: 'char-fields'}, ...fieldEls)
+      h('div', {class: 'char-fields'}, ...fieldEls),
+      h('div', {class: 'char-test'}, h('strong', {}, 'De testzin'), sentence),
+      h('details', {class: 'char-stages', open: ui.panelsOpen.has('stages'), ontoggle: e => e.target.open ? ui.panelsOpen.add('stages') : ui.panelsOpen.delete('stages')},
+        h('summary', {}, 'Structuur in zes fasen (Michael Hauge)'),
+        h('table', {},
+          h('tr', {}, ['Fase', 'Keerpunt dat de fase afsluit', 'Innerlijke reis'].map(t => h('th', {}, t))),
+          HAUGE_STAGES.map(r => h('tr', {}, r.map(t => h('td', {}, t))))))
     );
   }
 
