@@ -58,7 +58,32 @@
   .thumb button{position:absolute;top:3px;right:3px;padding:0 6px;line-height:18px}
   .thumb-add{flex:0 0 128px;height:72px;border:2px dashed var(--line);font-size:22px;color:var(--mute)}
   footer{margin-top:28px;display:flex;gap:8px}
-  @media (max-width:600px){.ib{padding:7px 9px}.grip{display:none}main{padding:12px 10px 80px}#genre,#logline,.add input{font-size:16px}.note-inline{display:none}.notes{margin-left:0;width:100%;font-size:16px}header button{padding:8px 10px}}
+
+  /* Character Profiles Subpage */
+  .char-top{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:10px;margin:8px 0 18px}
+  .char-sub{color:var(--mute);font-size:13px;margin:2px 0 0}
+  .char-grid{display:grid;grid-template-columns:230px 1fr;gap:14px;align-items:start}
+  .char-side,.char-card{background:var(--card);border:1px solid var(--line);border-radius:6px;padding:12px}
+  .char-side-title{font-size:12px;font-weight:600;color:var(--mute);text-transform:uppercase;letter-spacing:.04em;margin-bottom:8px}
+  .char-list{display:flex;flex-direction:column;gap:4px}
+  .char-item{display:flex;flex-direction:column;align-items:flex-start;text-align:left;width:100%;padding:8px 10px;border-radius:6px;border:1px solid transparent;background:transparent}
+  .char-item:hover{background:#f5f5f2}
+  .char-item.active{background:#eef3fd;border-color:#c7d7f9;font-weight:600;color:var(--accent)}
+  .char-role-tag{font-size:12px;color:var(--mute);font-weight:400}
+  .char-add-side{width:100%;margin-top:8px;text-align:left;color:var(--mute);border-style:dashed}
+  .char-meta{display:grid;grid-template-columns:1fr 190px auto;gap:8px;padding-bottom:14px;margin-bottom:16px;border-bottom:1px solid var(--line)}
+  .char-meta-col{display:flex;flex-direction:column;gap:4px}
+  .char-meta-col label{font-size:12px;font-weight:600}
+  .char-meta-col input{padding:7px 9px;border:1px solid var(--line);border-radius:6px;background:#fff}
+  .char-meta-del{align-self:end}
+  .char-fields{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
+  .char-field{display:flex;flex-direction:column;gap:4px;border:1px solid var(--line);border-radius:6px;padding:10px;background:#fcfcfa}
+  .char-field label{font-size:13px;font-weight:600}
+  .char-field .hint{font-size:12px;color:var(--mute)}
+  .char-field textarea{min-height:74px;padding:7px 9px;border:1px solid var(--line);border-radius:6px;background:#fff;resize:vertical;margin-top:4px}
+
+  @media (max-width:760px){.char-grid{grid-template-columns:1fr}.char-fields{grid-template-columns:1fr}.char-meta{grid-template-columns:1fr}.char-meta-del{align-self:stretch}}
+  @media (max-width:600px){.ib{padding:7px 9px}.grip{display:none}main{padding:12px 10px 80px}#genre,#logline,.add input,.char-meta-col input,.char-field textarea{font-size:16px}.note-inline{display:none}.notes{margin-left:0;width:100%;font-size:16px}header button{padding:8px 10px}}
   dialog{border:none;border-radius:10px;padding:20px;min-width:320px;box-shadow:0 10px 40px #0004}
   dialog::backdrop{background:#0006}
   dialog h3{margin:0 0 10px} dialog p{margin:0 0 12px;color:var(--mute)}
@@ -72,6 +97,7 @@
   <button id="bNew">+ Nieuw</button>
   <button id="bRen">Hernoem</button>
   <button id="bDel">Verwijder</button>
+  <button id="bChars">Character Profiles</button>
   <button id="bVis"></button>
   <span class="sp"></span>
   <span id="backup"></span>
@@ -85,8 +111,6 @@
 
 <script>
 // ───────── CONFIG ─────────
-// Plak hier je Firebase web-config (uit Firebase Console → Project settings → Your apps).
-// Laat op null staan om alleen lokaal te werken (data blijft in je browser + JSON export).
 const FIREBASE_CONFIG = {
   apiKey: "AIzaSyAoXqQbqO_bSaix921wjK4erDxjeG4ZNEg",
   authDomain: "plotpoints-stripboard.firebaseapp.com",
@@ -95,12 +119,6 @@ const FIREBASE_CONFIG = {
   messagingSenderId: "242198898654",
   appId: "1:242198898654:web:873b5b0d99464fcd849f4f"
 };
-/* voorbeeld:
-const FIREBASE_CONFIG = {
-  apiKey: "...", authDomain: "....firebaseapp.com", projectId: "...",
-  storageBucket: "...", messagingSenderId: "...", appId: "..."
-};
-*/
 
 // ───────── helpers ─────────
 const $ = s => document.querySelector(s);
@@ -115,7 +133,19 @@ const MANUAL_COLORS = {
   red:   {bg: '#f87171', border: '#ef4444'}
 };
 const COLOR_LABELS = {green: 'Groen', red: 'Rood'};
-const MAX_VISUALS = 4, MAX_PROJECT_SIZE = 950000;   // Firestore: max ca. 1 MB per project
+const CHARACTER_FIELDS = [
+  {key: 'dramaticNeed',  label: '1. Dramatic Need',          hint: 'What does the character want to achieve in the story?'},
+  {key: 'motivation',    label: '2. Motivation',             hint: 'Why do they want it?'},
+  {key: 'obstacles',     label: '3. Obstacles',              hint: "What's standing in their way?"},
+  {key: 'stakes',        label: '4. Stakes',                 hint: 'What happens if they fail?'},
+  {key: 'pointOfView',   label: '5. Point of View',          hint: 'How do they see the world?'},
+  {key: 'attitude',      label: '6. Attitude',               hint: 'What is their general attitude towards life and other people?'},
+  {key: 'personality',   label: '7. Personality',            hint: 'What are their defining character traits?'},
+  {key: 'background',    label: '8. Background / Biography', hint: 'What happened in their life before the story begins?'},
+  {key: 'characterArc',  label: '9. Character Arc',          hint: 'How do they change throughout the story?'},
+  {key: 'relationships', label: '10. Relationships',         hint: 'How do they relate to the other important characters?'}
+];
+const MAX_VISUALS = 4, MAX_PROJECT_SIZE = 950000;
 const newId = () => Math.random().toString(36).slice(2, 10) + Date.now().toString(36).slice(-4);
 function h(tag, props = {}, ...kids) {
   const e = document.createElement(tag);
@@ -143,12 +173,30 @@ function ask(o) {
 
 // ───────── state (alleen data, géén UI-state) ─────────
 let state = (() => { try { const s = JSON.parse(localStorage.getItem(LS)); if (s && Array.isArray(s.projects)) { s.projects = s.projects.map(normalize); return s; } } catch {} return {projects: [], activeId: null}; })();
-const ui = {editing: null, notesOpen: new Set(), panelsOpen: new Set(), visOpen: new Set(), colorOpen: null, dragId: null, freshId: null};   // blijft lokaal in het geheugen
+const ui = {editing: null, notesOpen: new Set(), panelsOpen: new Set(), visOpen: new Set(), colorOpen: null, dragId: null, freshId: null, view: 'board', selectedCharId: null};
 
 const findP = id => state.projects.find(p => p.id === id);
 const cur = () => findP(state.activeId) || state.projects[0] || null;
+function emptyCharFields() {
+  return Object.fromEntries(CHARACTER_FIELDS.map(f => [f.key, '']));
+}
+function createCharacter(name = 'Nieuw personage', role = '') {
+  return {id: newId(), name, role, fields: emptyCharFields()};
+}
+function normalizeCharacter(c) {
+  const base = emptyCharFields();
+  for (const f of CHARACTER_FIELDS) {
+    base[f.key] = String(c?.fields?.[f.key] ?? c?.[f.key] ?? '');
+  }
+  return {
+    id: c?.id || newId(),
+    name: String(c?.name ?? 'Naamloos personage'),
+    role: String(c?.role ?? ''),
+    fields: base
+  };
+}
 function newProject(name) {
-  return {id: newId(), name, genre: '', logline: '', filmNotes: '', dialogNotes: '', updatedAt: Date.now(),
+  return {id: newId(), name, genre: '', logline: '', filmNotes: '', dialogNotes: '', characters: [], updatedAt: Date.now(),
     items: [1, 2].map(() => ({id: newId(), type: 'divider'}))};
 }
 function normalize(p) {
@@ -172,7 +220,8 @@ function normalize(p) {
       });
     }
   }
-  return {id: p.id || newId(), name: p.name || p.title || 'Zonder titel', genre: p.genre || '', logline: p.logline || '', filmNotes: p.filmNotes || '', dialogNotes: p.dialogNotes || '', updatedAt: p.updatedAt || Date.now(), items};
+  const characters = Array.isArray(p.characters) ? p.characters.map(normalizeCharacter) : [];
+  return {id: p.id || newId(), name: p.name || p.title || 'Zonder titel', genre: p.genre || '', logline: p.logline || '', filmNotes: p.filmNotes || '', dialogNotes: p.dialogNotes || '', characters, updatedAt: p.updatedAt || Date.now(), items};
 }
 function saveLocal() {
   try { localStorage.setItem(LS, JSON.stringify(state)); }
@@ -220,14 +269,14 @@ async function initFirebase() {
       if (!u) { setStatus('Niet ingelogd — alleen lokaal opgeslagen'); return; }
       setStatus('Synchroniseren…'); let first = true;
       unsub = fb.onSnapshot(fb.collection(fb.db, 'users', u.uid, 'projects'), snap => {
-        if (first) {            // eerste sync: samenvoegen, nieuwste wint; lokaal-only projecten gaan omhoog
+        if (first) {
           first = false; const remote = new Set();
           snap.docs.forEach(d => { const r = d.data(), l = findP(d.id); remote.add(d.id);
             if (!l || (r.updatedAt || 0) > (l.updatedAt || 0)) upsert({...r, id: d.id});
             else if ((l.updatedAt || 0) > (r.updatedAt || 0)) queueCloud(l.id); });
           state.projects.forEach(p => { if (!remote.has(p.id)) queueCloud(p.id); });
         } else snap.docChanges().forEach(c => {
-          if (c.doc.metadata.hasPendingWrites) return;       // eigen schrijfactie, negeren
+          if (c.doc.metadata.hasPendingWrites) return;
           if (c.type === 'removed') state.projects = state.projects.filter(p => p.id !== c.doc.id);
           else { const r = c.doc.data(), l = findP(c.doc.id); if (!l || (r.updatedAt || 0) > (l.updatedAt || 0)) upsert({...r, id: c.doc.id}); }
         });
@@ -254,6 +303,22 @@ async function deleteProject() {
   state.projects = state.projects.filter(x => x.id !== p.id); state.activeId = state.projects[0]?.id || null;
   saveLocal(); queueCloud(p.id); render();
 }
+function addCharacter(p) {
+  if (!p) return;
+  p.characters = p.characters || [];
+  const c = createCharacter(`Personage ${p.characters.length + 1}`, '');
+  p.characters.push(c);
+  ui.selectedCharId = c.id;
+  persist(p);
+  render();
+}
+function deleteCharacter(p, charId) {
+  if (!p) return;
+  p.characters = (p.characters || []).filter(c => c.id !== charId);
+  if (ui.selectedCharId === charId) ui.selectedCharId = p.characters[0]?.id || null;
+  persist(p);
+  render();
+}
 function addItem(type, text) {
   const p = cur(); if (!p) return;
   if (type === 'divider' && p.items.filter(i => i.type === 'divider').length >= 2) return;
@@ -262,7 +327,6 @@ function addItem(type, text) {
   if (type === 'strip') ui.freshId = item.id;
   persist(p); render();
 }
-// positie in het midden van het scherm: na alle rijen die daarboven staan
 function middleIndex() {
   const mid = (window.visualViewport?.height || window.innerHeight) / 2;
   return [...document.querySelectorAll('#main .row')].filter(r => { const b = r.getBoundingClientRect(); return b.top + b.height / 2 < mid; }).length;
@@ -303,23 +367,42 @@ function renderBackup() {
   el.className = (state.projects.length && (days === null || days > 14)) ? 'warn' : '';
 }
 
-
-
 // ───────── render ─────────
 function render() {
-  const scrollPos = window.scrollY;   // onthoud waar je bent
+  const scrollPos = window.scrollY;
   const p = cur(); if (p) state.activeId = p.id;
   const sel = $('#sel'); sel.replaceChildren(...state.projects.map(x => h('option', {value: x.id, textContent: x.name, selected: x.id === state.activeId})));
-  sel.disabled = $('#bRen').disabled = $('#bDel').disabled = !p;
+  sel.disabled = $('#bRen').disabled = $('#bDel').disabled = $('#bChars').disabled = !p;
   renderBackup();
+
+  const isChars = ui.view === 'characters' && !!p;
+  $('#bChars').className = isChars ? 'primary' : '';
+  $('#bChars').onclick = () => {
+    if (!p) return;
+    ui.view = isChars ? 'board' : 'characters';
+    if (ui.view === 'characters' && !p.characters.some(c => c.id === ui.selectedCharId)) {
+      ui.selectedCharId = p.characters[0]?.id || null;
+    }
+    render();
+    window.scrollTo(0, 0);
+  };
+
   const ids = (p?.items || []).filter(i => i.type !== 'divider').map(i => i.id);
   const allOpen = ids.length > 0 && ids.every(id => ui.visOpen.has(id));
+  $('#bVis').hidden = isChars;
   $('#bVis').textContent = allOpen ? '🖼️ Verberg alle visuals' : '🖼️ Toon alle visuals';
   $('#bVis').className = allOpen ? 'primary' : '';
   $('#bVis').disabled = !ids.length;
   $('#bVis').onclick = () => { ids.forEach(id => allOpen ? ui.visOpen.delete(id) : ui.visOpen.add(id)); render(); };
+
   const main = $('#main'); main.replaceChildren();
   if (!p) { main.append(h('div', {class: 'empty'}, 'Nog geen projecten. Klik op “+ Nieuw” of importeer een backup.')); return; }
+
+  if (isChars) {
+    renderCharactersPage(main, p);
+    window.scrollTo(0, scrollPos);
+    return;
+  }
 
   const divCount = p.items.filter(i => i.type === 'divider').length;
   let actIdx = 0;
@@ -355,7 +438,106 @@ function render() {
   else if (document.activeElement === document.body) input.focus({preventScroll: true});
   window.scrollTo(0, scrollPos);
 }
-// uitklapbaar notitieblok onderaan, per project
+
+function renderCharactersPage(main, p) {
+  const chars = p.characters = p.characters || [];
+  let activeChar = chars.find(c => c.id === ui.selectedCharId) || chars[0] || null;
+  ui.selectedCharId = activeChar?.id || null;
+
+  const headerRow = h('div', {class: 'char-top'},
+    h('div', {},
+      h('h1', {}, 'Character Profiles'),
+      h('p', {class: 'char-sub'}, `${p.name} · Kern, motivatie, conflict en ontwikkeling`)
+    ),
+    h('div', {style: 'display:flex;gap:8px;flex-wrap:wrap'},
+      h('button', {onclick: () => { ui.view = 'board'; render(); window.scrollTo(0, 0); }}, '← Terug naar stripboard'),
+      h('button', {class: 'primary', onclick: () => addCharacter(p)}, '+ Nieuw personage')
+    )
+  );
+
+  const sideItems = chars.map(c => h('button', {
+    type: 'button',
+    class: 'char-item' + (c.id === activeChar?.id ? ' active' : ''),
+    onclick: () => { ui.selectedCharId = c.id; render(); }
+  },
+    h('span', {}, c.name || 'Naamloos personage'),
+    c.role ? h('span', {class: 'char-role-tag'}, c.role) : ''
+  ));
+
+  const sidebar = h('aside', {class: 'char-side'},
+    h('div', {class: 'char-side-title'}, 'Personages'),
+    h('div', {class: 'char-list'}, ...sideItems),
+    h('button', {type: 'button', class: 'char-add-side', onclick: () => addCharacter(p)}, '+ Nieuw personage')
+  );
+
+  let card;
+  if (!activeChar) {
+    card = h('div', {class: 'char-card'},
+      h('p', {style: 'color:var(--mute);margin:0 0 12px'}, 'Nog geen personages. Maak een personage aan om de 10 profielvelden in te vullen.'),
+      h('button', {class: 'primary', onclick: () => addCharacter(p)}, '+ Nieuw personage')
+    );
+  } else {
+    activeChar.fields = {...emptyCharFields(), ...(activeChar.fields || {})};
+    const nameInp = h('input', {
+      id: 'charName',
+      type: 'text',
+      value: activeChar.name,
+      placeholder: 'Naam personage…',
+      oninput: e => { activeChar.name = e.target.value; persist(p); updateSidebarLabels(main, chars, activeChar.id); }
+    });
+    const roleInp = h('input', {
+      id: 'charRole',
+      type: 'text',
+      value: activeChar.role,
+      placeholder: 'Rol (bijv. Protagonist)…',
+      oninput: e => { activeChar.role = e.target.value; persist(p); updateSidebarLabels(main, chars, activeChar.id); }
+    });
+    const delBtn = h('button', {
+      type: 'button',
+      class: 'danger char-meta-del',
+      onclick: async () => {
+        if (!await ask({title: 'Personage verwijderen?', text: `“${activeChar.name || 'Naamloos personage'}” wordt verwijderd.`, ok: 'Verwijder', danger: true})) return;
+        deleteCharacter(p, activeChar.id);
+      }
+    }, 'Verwijder');
+
+    const fieldEls = CHARACTER_FIELDS.map(f => h('div', {class: 'char-field'},
+      h('label', {for: 'cf_' + f.key}, f.label),
+      h('span', {class: 'hint'}, f.hint),
+      h('textarea', {
+        id: 'cf_' + f.key,
+        value: activeChar.fields[f.key] || '',
+        placeholder: 'Notities…',
+        oninput: e => { activeChar.fields[f.key] = e.target.value; persist(p); }
+      })
+    ));
+
+    card = h('div', {class: 'char-card'},
+      h('div', {class: 'char-meta'},
+        h('div', {class: 'char-meta-col'}, h('label', {for: 'charName'}, 'Name'), nameInp),
+        h('div', {class: 'char-meta-col'}, h('label', {for: 'charRole'}, 'Role'), roleInp),
+        delBtn
+      ),
+      h('div', {class: 'char-fields'}, ...fieldEls)
+    );
+  }
+
+  main.append(headerRow, h('div', {class: 'char-grid'}, sidebar, card));
+}
+
+function updateSidebarLabels(main, chars, activeId) {
+  const btns = main.querySelectorAll('.char-list .char-item');
+  chars.forEach((c, idx) => {
+    const btn = btns[idx];
+    if (!btn) return;
+    btn.className = 'char-item' + (c.id === activeId ? ' active' : '');
+    btn.replaceChildren(
+      h('span', {}, c.name || 'Naamloos personage'),
+      c.role ? h('span', {class: 'char-role-tag'}, c.role) : ''
+    );
+  });
+}
+
 function panel(p, key, title) {
   const d = h('details', {class: 'panel', open: ui.panelsOpen.has(key)},
     h('summary', {}, title),
@@ -438,7 +620,6 @@ function rowFor(p, it, actIdx = 0) {
   }
   return row;
 }
-// visuals: kleine kopieën (256×144) die in het project zelf worden opgeslagen
 async function shrink(file) {
   const img = await createImageBitmap(file), c = h('canvas', {width: 256, height: 144}), g = c.getContext('2d');
   const k = Math.max(c.width / img.width, c.height / img.height), w = img.width * k, hh = img.height * k;
@@ -470,11 +651,10 @@ function clearFresh(id) { if (id && ui.freshId === id) { ui.freshId = null; rend
 function clearInd() { document.querySelectorAll('.drop-before,.drop-after').forEach(e => e.classList.remove('drop-before', 'drop-after')); }
 
 // ───────── init ─────────
-$('#sel').onchange = e => { state.activeId = e.target.value; saveLocal(); render(); window.scrollTo(0, 0); };
+$('#sel').onchange = e => { state.activeId = e.target.value; ui.selectedCharId = null; saveLocal(); render(); window.scrollTo(0, 0); };
 $('#bNew').onclick = addProject; $('#bRen').onclick = renameProject; $('#bDel').onclick = deleteProject;
 $('#bExp').onclick = exportJSON; $('#bImp').onclick = () => $('#file').click();
 $('#file').onchange = e => { e.target.files[0] && importJSON(e.target.files[0]); e.target.value = ''; };
-// de invoerbalk blijft net onder de header staan, ook als die over meerdere regels loopt
 new ResizeObserver(() => document.documentElement.style.setProperty('--header-h', $('header').offsetHeight + 'px')).observe($('header'));
 render(); initFirebase();
 </script>
