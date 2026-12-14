@@ -83,7 +83,7 @@
   .char-field textarea{min-height:74px;padding:7px 9px;border:1px solid var(--line);border-radius:6px;background:#fff;resize:vertical;margin-top:4px}
 
   /* Feedback Subpage */
-  .fb-row{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr) 28px 32px 32px;column-gap:8px;align-items:center;margin-bottom:10px;padding:8px 10px;background:var(--fbc,var(--card));border:1px solid var(--fbb,var(--line));border-radius:8px}
+  .fb-row{display:grid;position:relative;grid-template-columns:24px minmax(0,1fr) minmax(0,1fr) 28px 32px 32px;column-gap:8px;align-items:center;margin-bottom:10px;padding:8px 10px;background:var(--fbc,var(--card));border:1px solid var(--fbb,var(--line));border-radius:8px}
   .fb-card{display:flex;flex-direction:column;gap:2px;align-self:stretch}
   .fb-card label{font-size:12px;font-weight:600;color:var(--mute);padding:0 7px}
   .fb-card textarea{flex:none;width:100%;min-height:52px;padding:4px 6px;border:1px solid transparent;border-radius:6px;background:transparent;resize:none;overflow:hidden}
@@ -91,13 +91,18 @@
   .fb-row .ib{background:transparent;border-color:transparent}
   .fb-row .ib:hover{background:#0000000d}
   .fb-check{width:22px;height:22px;justify-self:center;cursor:pointer;accent-color:var(--mute)}
+  .fb-grip{align-self:stretch;display:flex;align-items:center;justify-content:center;border:0;background:transparent;padding:0;color:var(--mute);cursor:grab;touch-action:none;user-select:none}
+  .fb-row .fb-grip:hover{background:#0000000d}
+  .fb-row.dragging{opacity:.4}
+  .fb-row.drop-before::before,.fb-row.drop-after::after{content:"";position:absolute;left:0;right:0;height:3px;background:var(--accent);border-radius:2px}
+  .fb-row.drop-before::before{top:-7px}.fb-row.drop-after::after{bottom:-7px}
   .fb-colors{grid-column:1/-1;display:flex;justify-content:flex-end;gap:10px;padding:6px 4px 2px}
   .fb-colors .dot{width:24px;height:24px}
   .fb-row.done{background:#e2e2de;border-color:#c9c9c2}
   .fb-row.done textarea{color:var(--mute)}
   .fb-row.done .fb-action{text-decoration:line-through}
 
-  @media (max-width:600px){.fb-row{grid-template-columns:minmax(0,1fr) 32px}.fb-card{grid-column:1}.fb-check{grid-column:2;grid-row:1}.fb-color{grid-column:2;grid-row:2;align-self:start}.fb-del{grid-column:2;grid-row:2;align-self:end}.fb-card textarea{font-size:16px}}
+  @media (max-width:600px){.fb-row{grid-template-columns:24px minmax(0,1fr) 32px}.fb-grip{grid-column:1;grid-row:1/span 2}.fb-card{grid-column:2}.fb-check{grid-column:3;grid-row:1}.fb-color{grid-column:3;grid-row:2;align-self:start}.fb-del{grid-column:3;grid-row:2;align-self:end}.fb-card textarea{font-size:16px}}
   @media (max-width:760px){.char-grid{grid-template-columns:1fr}.char-fields{grid-template-columns:1fr}.char-meta{grid-template-columns:1fr}.char-meta-del{align-self:stretch}}
   @media (max-width:600px){.ib{padding:7px 9px}.grip{display:none}main{padding:12px 10px 80px}#genre,#logline,.add input,.char-meta-col input,.char-field textarea{font-size:16px}.note-inline{display:none}.notes{margin-left:0;width:100%;font-size:16px}header button{padding:8px 10px}}
   dialog{border:none;border-radius:10px;padding:20px;min-width:320px;box-shadow:0 10px 40px #0004}
@@ -578,12 +583,14 @@ function updateSidebarLabels(main, chars, activeId) {
 }
 
 function renderFeedbackPage(main, p) {
-  const list = p.feedback = p.feedback || [];
+  // open punten boven, afgevinkte onderaan (volgorde binnen elke groep blijft)
+  const list = p.feedback = [...(p.feedback || [])].sort((a, b) => a.done - b.done);
   const counter = h('p', {class: 'char-sub'});
   const count = () => { counter.textContent = `${p.name} · ${list.filter(f => f.done).length} van ${list.length} gedaan`; };
   const add = () => {
     const f = {id: newId(), text: '', action: '', done: false, color: null};
-    p.feedback.push(f); persist(p); render();
+    const i = p.feedback.findIndex(x => x.done);
+    p.feedback.splice(i < 0 ? p.feedback.length : i, 0, f); persist(p); render();
     document.getElementById('fbt_' + f.id)?.focus();
   };
   const rows = list.map(f => {
@@ -598,16 +605,33 @@ function renderFeedbackPage(main, p) {
     const colorBtn = h('button', {type: 'button', class: 'ib fb-color', title: 'Kies kleur', ariaLabel: 'Kies kleur',
       onclick: () => { ui.colorOpen = ui.colorOpen === f.id ? null : f.id; render(); }}, '🎨');
     const row = h('div', {class: 'fb-row' + (f.done ? ' done' : '')},
+      h('button', {type: 'button', class: 'fb-grip', title: 'Sleep om te verplaatsen (of gebruik pijltjes omhoog/omlaag)', ariaLabel: 'Verplaats feedbackpunt',
+        onpointerdown: e => startFeedbackDrag(e, p, f),
+        onkeydown: e => {
+          if (e.key !== 'ArrowUp' && e.key !== 'ArrowDown') return;
+          e.preventDefault();
+          const up = e.key === 'ArrowUp', other = p.feedback[p.feedback.indexOf(f) + (up ? -1 : 1)];
+          if (!other || other.done !== f.done) return;
+          moveFeedback(p, f.id, other.id, !up);
+          document.querySelector(`.fb-row[data-id="${f.id}"] .fb-grip`)?.focus();
+        }}, '⠿'),
       field('text', 'fbt_' + f.id, 'Feedback', 'Wat is er gezegd?', 'fb-text'),
       field('action', 'fba_' + f.id, 'Actiepunt', 'Waar ga je aan werken?', 'fb-action'),
       h('input', {type: 'checkbox', class: 'fb-check', checked: f.done, title: 'Gedaan', ariaLabel: 'Gedaan',
-        onchange: e => { f.done = e.target.checked; row.classList.toggle('done', f.done); persist(p); count(); }}),
+        onchange: e => {
+          f.done = e.target.checked;
+          // afgevinkt: helemaal onderaan; weer open: onder de andere open punten
+          const rest = p.feedback.filter(x => x.id !== f.id), i = f.done ? -1 : rest.findIndex(x => x.done);
+          rest.splice(i < 0 ? rest.length : i, 0, f);
+          p.feedback = rest; persist(p); render();
+        }}),
       colorBtn,
       h('button', {type: 'button', class: 'ib fb-del', title: 'Verwijder feedbackpunt',
         onclick: async () => {
           if ((f.text.trim() || f.action.trim()) && !await ask({title: 'Feedbackpunt verwijderen?', text: 'De feedback en het actiepunt worden gewist.', ok: 'Verwijder', danger: true})) return;
           p.feedback = p.feedback.filter(x => x.id !== f.id); persist(p); render();
         }}, '×'));
+    row.dataset.id = f.id;
     paint(row);
     if (ui.colorOpen === f.id) row.append(h('div', {class: 'fb-colors'},
       Object.entries(FEEDBACK_COLORS).map(([k, c]) => h('button', {type: 'button', class: 'dot',
@@ -625,6 +649,47 @@ function renderFeedbackPage(main, p) {
         h('button', {class: 'primary', onclick: add}, '+ Nieuw punt'))),
     ...(rows.length ? rows : [h('div', {class: 'empty'}, 'Nog geen feedback. Klik op “+ Nieuw punt”.')]));
   main.querySelectorAll('.fb-card textarea').forEach(fitHeight);
+}
+function moveFeedback(p, id, targetId, after) {
+  const it = p.feedback.find(x => x.id === id);
+  if (!it || id === targetId) return;
+  const rest = p.feedback.filter(x => x.id !== id);
+  rest.splice(rest.findIndex(x => x.id === targetId) + (after ? 1 : 0), 0, it);
+  p.feedback = rest; persist(p); render();
+}
+// Slepen met muis of vinger; open en afgevinkte punten blijven elk in hun eigen groep
+function startFeedbackDrag(e, p, f) {
+  if (e.button !== 0) return;
+  e.preventDefault();
+  const row = e.target.closest('.fb-row');
+  let y = e.clientY, target = null, after = false;
+  row.classList.add('dragging');
+  const mark = () => {
+    clearInd(); target = null;
+    const rows = [...document.querySelectorAll('.fb-row')].filter(r => r.classList.contains('done') === f.done);
+    const hit = rows.find(r => y < r.getBoundingClientRect().bottom) || rows[rows.length - 1];
+    if (!hit || hit === row) return;
+    const b = hit.getBoundingClientRect();
+    target = hit.dataset.id; after = y > b.top + b.height / 2;
+    hit.classList.add(after ? 'drop-after' : 'drop-before');
+  };
+  const scroller = setInterval(() => {
+    const top = document.querySelector('header').offsetHeight + 40;
+    const d = y < top ? -12 : y > window.innerHeight - 60 ? 12 : 0;
+    if (d) { window.scrollBy(0, d); mark(); }
+  }, 30);
+  const move = ev => { y = ev.clientY; mark(); };
+  const end = ev => {
+    clearInterval(scroller);
+    window.removeEventListener('pointermove', move);
+    window.removeEventListener('pointerup', end);
+    window.removeEventListener('pointercancel', end);
+    clearInd(); row.classList.remove('dragging');
+    if (ev.type === 'pointerup' && target) moveFeedback(p, f.id, target, after);
+  };
+  window.addEventListener('pointermove', move);
+  window.addEventListener('pointerup', end);
+  window.addEventListener('pointercancel', end);
 }
 // Laat een tekstvak meegroeien met de tekst, zonder eigen scrollbalk
 function fitHeight(ta) {
