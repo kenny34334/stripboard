@@ -84,7 +84,7 @@
 
   .char-test,.char-stages{margin-top:14px;border:1px solid var(--line);border-radius:6px;padding:10px 12px}
   .char-test{background:#eef3fd;border-color:#c7d7f9}
-  .char-test p{margin:4px 0 0;font-style:italic}
+  .char-test textarea{display:block;width:100%;margin-top:6px;padding:7px 9px;border:1px solid #c7d7f9;border-radius:6px;background:#fff;resize:vertical;font-style:italic}
   .char-stages summary{cursor:pointer;font-weight:600}
   .char-stages table{width:100%;border-collapse:collapse;margin-top:8px;font-size:13px}
   .char-stages th,.char-stages td{text-align:left;padding:6px 8px 6px 0;border-bottom:1px solid var(--line);vertical-align:top}
@@ -112,7 +112,7 @@
 
   @media (max-width:600px){.fb-row{grid-template-columns:24px minmax(0,1fr) 32px}.fb-grip{grid-column:1;grid-row:1/span 2}.fb-card{grid-column:2}.fb-check{grid-column:3;grid-row:1}.fb-color{grid-column:3;grid-row:2;align-self:start}.fb-del{grid-column:3;grid-row:2;align-self:end}.fb-card textarea{font-size:16px}}
   @media (max-width:760px){.char-grid{grid-template-columns:1fr}.char-fields{grid-template-columns:1fr}.char-meta{grid-template-columns:1fr}.char-meta-del{align-self:stretch}}
-  @media (max-width:600px){.ib{padding:7px 9px}.grip{display:none}main{padding:12px 10px 80px}#genre,#logline,.add input,.char-meta-col input,.char-field textarea{font-size:16px}.note-inline{display:none}.notes{margin-left:0;width:100%;font-size:16px}header button{padding:8px 10px}}
+  @media (max-width:600px){.ib{padding:7px 9px}.grip{display:none}main{padding:12px 10px 80px}.char-test textarea,#genre,#logline,.add input,.char-meta-col input,.char-field textarea{font-size:16px}.note-inline{display:none}.notes{margin-left:0;width:100%;font-size:16px}header button{padding:8px 10px}}
   dialog{border:none;border-radius:10px;padding:20px;min-width:320px;box-shadow:0 10px 40px #0004}
   dialog::backdrop{background:#0006}
   dialog h3{margin:0 0 10px} dialog p{margin:0 0 12px;color:var(--mute)}
@@ -188,10 +188,7 @@ const HAUGE_STAGES = [
   ['5. Laatste krachtinspanning', 'Climax (90–99%)', 'Leeft de essentie'],
   ['6. Nasleep', 'Einde', 'Het nieuwe leven']
 ];
-function haugeSentence(c) {
-  const v = k => (c.fields[k] || '').trim().replace(/[.!?]+$/, '') || '…';
-  return `${c.name || 'Mijn held'} wil ${v('dramaticNeed')}, maar moet daarvoor ${v('fear')} riskeren en ${v('identity')} loslaten.`;
-}
+const HAUGE_SENTENCE = 'My hero wants [visible goal], but to get it they must risk [fear] and let go of [identity].';
 const MAX_VISUALS = 4, MAX_PROJECT_SIZE = 950000;
 const newId = () => Math.random().toString(36).slice(2, 10) + Date.now().toString(36).slice(-4);
 function h(tag, props = {}, ...kids) {
@@ -546,7 +543,7 @@ function renderCharactersPage(main, p) {
       type: 'text',
       value: activeChar.name,
       placeholder: 'Naam personage…',
-      oninput: e => { activeChar.name = e.target.value; sentence.textContent = haugeSentence(activeChar); persist(p); updateSidebarLabels(main, chars, activeChar.id); }
+      oninput: e => { activeChar.name = e.target.value; persist(p); updateSidebarLabels(main, chars, activeChar.id); }
     });
     const roleInp = h('input', {
       id: 'charRole',
@@ -564,7 +561,12 @@ function renderCharactersPage(main, p) {
       }
     }, 'Verwijder');
 
-    const sentence = h('p', {class: 'char-test-line'}, haugeSentence(activeChar));
+    const sentence = h('textarea', {
+      class: 'char-test-line', rows: 2, ariaLabel: 'Testzin',
+      value: activeChar.fields.testSentence || HAUGE_SENTENCE,
+      oninput: e => { const t = e.target.value; activeChar.fields.testSentence = t === HAUGE_SENTENCE ? '' : t; persist(p); },
+      onblur: e => { if (!e.target.value.trim()) { e.target.value = HAUGE_SENTENCE; activeChar.fields.testSentence = ''; persist(p); } }
+    });
     const fieldEls = CHARACTER_FIELDS.map(f => h('div', {class: 'char-field'},
       h('label', {for: 'cf_' + f.key}, f.label),
       h('span', {class: 'hint'}, f.hint),
@@ -572,7 +574,7 @@ function renderCharactersPage(main, p) {
         id: 'cf_' + f.key,
         value: activeChar.fields[f.key] || '',
         placeholder: 'Notities…',
-        oninput: e => { activeChar.fields[f.key] = e.target.value; sentence.textContent = haugeSentence(activeChar); persist(p); }
+        oninput: e => { activeChar.fields[f.key] = e.target.value; persist(p); }
       })
     ));
 
