@@ -17,6 +17,7 @@
   button.danger{background:var(--danger);border-color:var(--danger);color:#fff}
   button.mh-btn{background:#18181b;border-color:#18181b;color:#fff;font-weight:600}
   button.mh-btn:hover:not(:disabled){background:#27272a}
+  button.mh-btn.on{background:#4b5563;border-color:#374151;color:#fff}
   select{padding:6px 8px;border:1px solid var(--line);border-radius:6px;background:#fff;max-width:240px}
   #status{font-size:12px;color:var(--mute)} #status.err{color:var(--danger)}
   #backup{font-size:12px;color:var(--mute)} #backup.warn{color:#b26b00;font-weight:600}
@@ -42,11 +43,7 @@
   .row.drop-before::before{top:-2px}.row.drop-after::after{bottom:-2px}
   .strip{display:flex;align-items:center;gap:8px;background:var(--c,#fde047);color:var(--tc,var(--ink));border:1px solid #111111;border-radius:6px;padding:8px 10px}
   .strip.fresh{background:#e5e7eb;color:var(--ink);border-color:#111111}
-  .strip.mh-dark{background:#111111;color:#ffffff;border-color:#111111}
-  .strip.mh-dark .grip{color:#d4d4d8}
-  .strip.mh-dark .ib{background:#27272a;border-color:#52525b;color:#ffffff}
-  .strip.mh-dark .ib:hover:not(:disabled){background:#3f3f46}
-  .strip.mh-dark .ib.on{background:#3b82f6;border-color:#60a5fa;color:#ffffff}
+  .strip.mh-locked{background:#9ca3af;color:#111827;border-color:#111111}
   .grip{cursor:grab;color:var(--mute);user-select:none}
   .strip-content{flex:1;min-width:0;display:flex;align-items:baseline;justify-content:space-between;gap:16px}
   .txt{flex:1 1 auto;min-width:0;text-align:left;line-height:1.4;word-break:break-word;cursor:text}
@@ -191,8 +188,7 @@ const MANUAL_COLORS = {
   amber:  {bg: '#fcd34d', border: '#d97706'},
   teal:   {bg: '#5eead4', border: '#0d9488'},
   violet: {bg: '#c4b5fd', border: '#7c3aed'},
-  slate:  {bg: '#cbd5e1', border: '#64748b'},
-  mhDark: {bg: '#111111', border: '#000000', text: '#ffffff', mhDark: true}
+  slate:  {bg: '#cbd5e1', border: '#64748b'}
 };
 const COLOR_LABELS = {
   green:  'Groen',
@@ -201,9 +197,9 @@ const COLOR_LABELS = {
   amber:  'Amber',
   teal:   'Teal',
   violet: 'Paars',
-  slate:  'Grijsblauw',
-  mhDark: 'MH Zwart'
+  slate:  'Grijsblauw'
 };
+const MH_COLOR = {bg: '#9ca3af', border: '#6b7280', text: '#111827'};
 const MH_STRIPS = [
   'Turning point: Opportunity 10%',
   'Turning point: Change of plans 25%',
@@ -308,6 +304,9 @@ function newProject(name) {
   return {id: newId(), name, genre: '', logline: '', filmNotes: '', dialogNotes: '', characters: [], feedback: [], updatedAt: Date.now(),
     items: [1, 2].map(() => ({id: newId(), type: 'divider'}))};
 }
+function isMhStrip(it) {
+  return !!(it && it.type !== 'divider' && (it.mhLocked || it.color === 'mhDark' || MH_STRIPS.includes(it.text)));
+}
 function normalize(p) {
   let divCount = 0;
   const items = [];
@@ -318,12 +317,14 @@ function normalize(p) {
       divCount++;
       items.push({id: it.id || newId(), type: 'divider'});
     } else {
-      const c = MANUAL_COLORS[it.color] ? it.color : (Object.entries(MANUAL_COLORS).find(([, v]) => v === it.color)?.[0] || null);
+      const mhLocked = !!(it.mhLocked || it.color === 'mhDark' || MH_STRIPS.includes(it.text ?? it.title ?? it.content ?? ''));
+      const c = mhLocked ? null : (MANUAL_COLORS[it.color] ? it.color : (Object.entries(MANUAL_COLORS).find(([, v]) => v === it.color)?.[0] || null));
       items.push({
         id: it.id || newId(),
         type: 'strip',
         text: it.text ?? it.title ?? it.content ?? '',
         color: c,
+        mhLocked,
         notes: it.notes ?? it.dialogue ?? '',
         visuals: (it.visuals || []).filter(v => String(v).startsWith('data:image/')).slice(0, MAX_VISUALS)
       });
@@ -432,24 +433,34 @@ function deleteCharacter(p, charId) {
 function addItem(type, text) {
   const p = cur(); if (!p) return;
   if (type === 'divider' && p.items.filter(i => i.type === 'divider').length >= MAX_DIVIDERS) return;
-  const item = type === 'divider' ? {id: newId(), type} : {id: newId(), type, text, color: null, notes: ''};
+  const item = type === 'divider' ? {id: newId(), type} : {id: newId(), type, text, color: null, mhLocked: false, notes: ''};
   p.items.splice(middleIndex(), 0, item);
   if (type === 'strip') ui.freshId = item.id;
   persist(p); render();
 }
-function addMHStrips() {
+function toggleMHStrips() {
   const p = cur(); if (!p) return;
+  const existing = p.items.filter(isMhStrip);
+  if (existing.length) {
+    const removedIds = new Set(existing.map(i => i.id));
+    p.items = p.items.filter(i => !removedIds.has(i.id));
+    if (ui.colorOpen && removedIds.has(ui.colorOpen)) ui.colorOpen = null;
+    if (ui.freshId && removedIds.has(ui.freshId)) ui.freshId = null;
+    persist(p);
+    render();
+    return;
+  }
   const created = MH_STRIPS.map(text => ({
     id: newId(),
     type: 'strip',
     text,
-    color: 'mhDark',
+    color: null,
+    mhLocked: true,
     notes: '',
     visuals: []
   }));
   const idx = middleIndex();
   p.items.splice(idx, 0, ...created);
-  ui.freshId = created[0].id;
   persist(p);
   render();
 }
@@ -457,7 +468,12 @@ function middleIndex() {
   const mid = (window.visualViewport?.height || window.innerHeight) / 2;
   return [...document.querySelectorAll('#main .board-center .row')].filter(r => { const b = r.getBoundingClientRect(); return b.top + b.height / 2 < mid; }).length;
 }
-function removeItem(id) { const p = cur(); p.items = p.items.filter(i => i.id !== id); persist(p); render(); }
+function removeItem(id) {
+  const p = cur();
+  if (ui.colorOpen === id) ui.colorOpen = null;
+  p.items = p.items.filter(i => i.id !== id);
+  persist(p); render();
+}
 function moveItem(id, targetId, after) {
   const p = cur(); if (id === targetId) return;
   const it = p.items.find(i => i.id === id); p.items = p.items.filter(i => i.id !== id);
@@ -669,6 +685,7 @@ function render() {
   }
 
   const divCount = p.items.filter(i => i.type === 'divider').length;
+  const mhActive = p.items.some(isMhStrip);
   let actIdx = 0;
   const rows = p.items.map(it => {
     if (it.type === 'divider') {
@@ -699,13 +716,13 @@ function render() {
     oninput: e => { p.genre = e.target.value; persist(p); }});
   const logline = h('textarea', {id: 'logline', rows: 2, placeholder: 'Logline…', value: p.logline,
     oninput: e => { p.logline = e.target.value; persist(p); }});
-  const input = h('input', {placeholder: 'Eén zin voor een plotpunt, Enter om toe voegen…',
+  const input = h('input', {placeholder: 'Eén zin voor een plotpunt, Enter om toe te voegen…',
     onkeydown: e => { if (e.key === 'Enter' && input.value.trim()) { addItem('strip', input.value.trim()); } }});
   main.append(h('h1', {}, p.name), genre, logline,
     h('div', {class: 'add'}, input,
       h('button', {class: 'primary', onclick: () => input.value.trim() && addItem('strip', input.value.trim())}, 'Strip toevoegen'),
       h('button', {disabled: divCount >= MAX_DIVIDERS, title: divCount >= MAX_DIVIDERS ? `Maximaal ${MAX_DIVIDERS} scheidingsbalken` : '', onclick: () => addItem('divider')}, '+ Scheidingsbalk'),
-      h('button', {class: 'mh-btn', title: 'Voeg Michael Hauge turning-point strips toe', onclick: addMHStrips}, 'MH')),
+      h('button', {class: 'mh-btn' + (mhActive ? ' on' : ''), 'aria-pressed': mhActive, title: mhActive ? 'Verberg Michael Hauge turning-point strips' : 'Toon Michael Hauge turning-point strips', onclick: toggleMHStrips}, 'MH')),
     h('div', {class: 'board-layout'}, leftWing, centerBoard, rightWing),
     panel(p, 'filmNotes', 'Algemene filmnotities'),
     panel(p, 'dialogNotes', 'Dialoognotities'),
@@ -985,11 +1002,11 @@ function rowFor(p, it, actIdx = 0) {
       h('button', {class: 'ib', title: 'Verwijder scheidingsbalk', onclick: () => removeItem(it.id)}, '×')));
     return row;
   }
+  const mhLocked = isMhStrip(it);
   const manual = MANUAL_COLORS[it.color];
-  const isFresh = ui.freshId === it.id;
-  const col = isFresh ? {bg: '#e5e7eb', border: '#9ca3af', text: '#1c1c1a'} : (manual || ACT_COLORS[actIdx] || ACT_COLORS[0]);
+  const isFresh = !mhLocked && ui.freshId === it.id;
+  const col = mhLocked ? MH_COLOR : (isFresh ? {bg: '#e5e7eb', border: '#9ca3af', text: '#1c1c1a'} : (manual || ACT_COLORS[actIdx] || ACT_COLORS[0]));
   const textCol = col.text || '#1c1c1a';
-  const isMhDark = !isFresh && !!manual?.mhDark;
   const commit = v => { v = v.trim(); ui.editing = null; if (v) { it.text = v; persist(p); } render(); };
   const hasNotes = !!(it.notes && it.notes.trim());
   const isNoteEditing = ui.notesOpen.has(it.id);
@@ -1010,8 +1027,12 @@ function rowFor(p, it, actIdx = 0) {
       : h('div', {class: 'strip-content'}, txtEl);
   }
 
+  const colorBtn = mhLocked
+    ? h('button', {class: 'ib color-btn', disabled: true, style: `--c:${col.bg};--b:${col.border}`, title: 'Kleur van MH-strips staat vast op grijs'}, dropIcon())
+    : h('button', {class: 'ib color-btn', style: `--c:${col.bg};--b:${col.border}`, title: 'Kies kleur', onclick: () => { ui.colorOpen = ui.colorOpen === it.id ? null : it.id; render(); }}, dropIcon());
+
   row.append(h('div', {
-    class: 'strip' + (isFresh ? ' fresh' : '') + (isMhDark ? ' mh-dark' : ''),
+    class: 'strip' + (isFresh ? ' fresh' : '') + (mhLocked ? ' mh-locked' : ''),
     style: `--c:${col.bg};--b:${col.border};--tc:${textCol}`,
     'data-bg': col.bg,
     'data-border': col.border,
@@ -1019,13 +1040,13 @@ function rowFor(p, it, actIdx = 0) {
     onpointerdown: () => clearFresh(it.id)
   },
     h('span', {class: 'grip', textContent: '⠿'}), centerContent,
-    h('button', {class: 'ib color-btn', style: `--c:${col.bg};--b:${col.border}`, title: 'Kies kleur', onclick: () => { ui.colorOpen = ui.colorOpen === it.id ? null : it.id; render(); }}, dropIcon()),
+    colorBtn,
     h('button', {class: 'ib' + (hasNotes || isNoteEditing ? ' on' : ''), title: isNoteEditing ? 'Sluit notitie-editor' : 'Dialoog / notities',
       onclick: () => isNoteEditing ? closeNoteEditor() : openNoteEditor()}, '✒️'),
     h('button', {class: 'ib' + (it.visuals?.length ? ' on' : ''), title: 'Visuals',
       onclick: () => { ui.visOpen.has(it.id) ? ui.visOpen.delete(it.id) : ui.visOpen.add(it.id); render(); }}, '🖼️'),
     h('button', {class: 'ib', title: 'Verwijder strip', onclick: () => removeItem(it.id)}, '×')));
-  if (ui.colorOpen === it.id) {
+  if (!mhLocked && ui.colorOpen === it.id) {
     const actBg = (ACT_COLORS[actIdx] || ACT_COLORS[0]).bg;
     row.append(h('div', {class: 'swatches'},
       h('button', {
