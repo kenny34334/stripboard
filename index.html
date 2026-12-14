@@ -431,9 +431,7 @@ function rowFor(p, it, actIdx = 0) {
       rows: 2,
       placeholder: 'Dialoog, scène-ideeën…',
       value: it.notes || '',
-      oninput: e => { it.notes = e.target.value; persist(p); },
-      onkeydown: e => { if (e.key === 'Escape') closeNoteEditor(); },
-      onblur: () => { if (ui.notesOpen.has(it.id)) closeNoteEditor(); }
+      oninput: e => { it.notes = e.target.value; persist(p); }
     });
     ta.dataset.id = it.id;
     row.append(ta);
