@@ -82,6 +82,17 @@
   .char-field .hint{font-size:12px;color:var(--mute)}
   .char-field textarea{min-height:74px;padding:7px 9px;border:1px solid var(--line);border-radius:6px;background:#fff;resize:vertical;margin-top:4px}
 
+  /* Feedback Subpage */
+  .fb-row{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr) 28px 32px;gap:8px;align-items:center;margin-bottom:8px}
+  .fb-card{display:flex;flex-direction:column;gap:4px;align-self:stretch;background:var(--card);border:1px solid var(--line);border-radius:6px;padding:8px 10px}
+  .fb-card label{font-size:12px;font-weight:600;color:var(--mute)}
+  .fb-card textarea{flex:1;width:100%;min-height:52px;padding:6px 8px;border:1px solid var(--line);border-radius:6px;background:#fff;resize:vertical}
+  .fb-check{width:22px;height:22px;justify-self:center;cursor:pointer;accent-color:var(--mute)}
+  .fb-row.done .fb-card{background:#e5e5e1;border-color:#c9c9c2}
+  .fb-row.done textarea{background:#ededea;color:var(--mute)}
+  .fb-row.done .fb-action{text-decoration:line-through}
+
+  @media (max-width:600px){.fb-row{grid-template-columns:minmax(0,1fr) 32px;margin-bottom:18px}.fb-card{grid-column:1}.fb-check{grid-column:2;grid-row:1}.fb-del{grid-column:2;grid-row:2}.fb-card textarea{font-size:16px}}
   @media (max-width:760px){.char-grid{grid-template-columns:1fr}.char-fields{grid-template-columns:1fr}.char-meta{grid-template-columns:1fr}.char-meta-del{align-self:stretch}}
   @media (max-width:600px){.ib{padding:7px 9px}.grip{display:none}main{padding:12px 10px 80px}#genre,#logline,.add input,.char-meta-col input,.char-field textarea{font-size:16px}.note-inline{display:none}.notes{margin-left:0;width:100%;font-size:16px}header button{padding:8px 10px}}
   dialog{border:none;border-radius:10px;padding:20px;min-width:320px;box-shadow:0 10px 40px #0004}
@@ -98,6 +109,7 @@
   <button id="bRen">Hernoem</button>
   <button id="bDel">Verwijder</button>
   <button id="bChars">Character Profiles</button>
+  <button id="bFeedback">Feedback</button>
   <button id="bVis"></button>
   <span class="sp"></span>
   <span id="backup"></span>
@@ -196,7 +208,7 @@ function normalizeCharacter(c) {
   };
 }
 function newProject(name) {
-  return {id: newId(), name, genre: '', logline: '', filmNotes: '', dialogNotes: '', characters: [], updatedAt: Date.now(),
+  return {id: newId(), name, genre: '', logline: '', filmNotes: '', dialogNotes: '', characters: [], feedback: [], updatedAt: Date.now(),
     items: [1, 2].map(() => ({id: newId(), type: 'divider'}))};
 }
 function normalize(p) {
@@ -221,7 +233,8 @@ function normalize(p) {
     }
   }
   const characters = Array.isArray(p.characters) ? p.characters.map(normalizeCharacter) : [];
-  return {id: p.id || newId(), name: p.name || p.title || 'Zonder titel', genre: p.genre || '', logline: p.logline || '', filmNotes: p.filmNotes || '', dialogNotes: p.dialogNotes || '', characters, updatedAt: p.updatedAt || Date.now(), items};
+  const feedback = (Array.isArray(p.feedback) ? p.feedback : []).map(f => ({id: f?.id || newId(), text: String(f?.text ?? ''), action: String(f?.action ?? ''), done: !!f?.done}));
+  return {id: p.id || newId(), name: p.name || p.title || 'Zonder titel', genre: p.genre || '', logline: p.logline || '', filmNotes: p.filmNotes || '', dialogNotes: p.dialogNotes || '', characters, feedback, updatedAt: p.updatedAt || Date.now(), items};
 }
 function saveLocal() {
   try { localStorage.setItem(LS, JSON.stringify(state)); }
@@ -372,7 +385,7 @@ function render() {
   const scrollPos = window.scrollY;
   const p = cur(); if (p) state.activeId = p.id;
   const sel = $('#sel'); sel.replaceChildren(...state.projects.map(x => h('option', {value: x.id, textContent: x.name, selected: x.id === state.activeId})));
-  sel.disabled = $('#bRen').disabled = $('#bDel').disabled = $('#bChars').disabled = !p;
+  sel.disabled = $('#bRen').disabled = $('#bDel').disabled = $('#bChars').disabled = $('#bFeedback').disabled = !p;
   renderBackup();
 
   const isChars = ui.view === 'characters' && !!p;
@@ -387,9 +400,18 @@ function render() {
     window.scrollTo(0, 0);
   };
 
+  const isFeedback = ui.view === 'feedback' && !!p;
+  $('#bFeedback').className = isFeedback ? 'primary' : '';
+  $('#bFeedback').onclick = () => {
+    if (!p) return;
+    ui.view = isFeedback ? 'board' : 'feedback';
+    render();
+    window.scrollTo(0, 0);
+  };
+
   const ids = (p?.items || []).filter(i => i.type !== 'divider').map(i => i.id);
   const allOpen = ids.length > 0 && ids.every(id => ui.visOpen.has(id));
-  $('#bVis').hidden = isChars;
+  $('#bVis').hidden = isChars || isFeedback;
   $('#bVis').textContent = allOpen ? '🖼️ Verberg alle visuals' : '🖼️ Toon alle visuals';
   $('#bVis').className = allOpen ? 'primary' : '';
   $('#bVis').disabled = !ids.length;
@@ -400,6 +422,12 @@ function render() {
 
   if (isChars) {
     renderCharactersPage(main, p);
+    window.scrollTo(0, scrollPos);
+    return;
+  }
+
+  if (isFeedback) {
+    renderFeedbackPage(main, p);
     window.scrollTo(0, scrollPos);
     return;
   }
@@ -536,6 +564,42 @@ function updateSidebarLabels(main, chars, activeId) {
       c.role ? h('span', {class: 'char-role-tag'}, c.role) : ''
     );
   });
+}
+
+function renderFeedbackPage(main, p) {
+  const list = p.feedback = p.feedback || [];
+  const counter = h('p', {class: 'char-sub'});
+  const count = () => { counter.textContent = `${p.name} · ${list.filter(f => f.done).length} van ${list.length} gedaan`; };
+  const add = () => {
+    const f = {id: newId(), text: '', action: '', done: false};
+    p.feedback.push(f); persist(p); render();
+    document.getElementById('fbt_' + f.id)?.focus();
+  };
+  const rows = list.map(f => {
+    const field = (key, id, label, placeholder, cls) => h('div', {class: 'fb-card'},
+      h('label', {htmlFor: id}, label),
+      h('textarea', {id, class: cls, rows: 2, placeholder, value: f[key],
+        oninput: e => { f[key] = e.target.value; persist(p); }}));
+    const row = h('div', {class: 'fb-row' + (f.done ? ' done' : '')},
+      field('text', 'fbt_' + f.id, 'Feedback', 'Wat is er gezegd?', 'fb-text'),
+      field('action', 'fba_' + f.id, 'Actiepunt', 'Waar ga je aan werken?', 'fb-action'),
+      h('input', {type: 'checkbox', class: 'fb-check', checked: f.done, title: 'Gedaan', ariaLabel: 'Gedaan',
+        onchange: e => { f.done = e.target.checked; row.classList.toggle('done', f.done); persist(p); count(); }}),
+      h('button', {type: 'button', class: 'ib fb-del', title: 'Verwijder feedbackpunt',
+        onclick: async () => {
+          if ((f.text.trim() || f.action.trim()) && !await ask({title: 'Feedbackpunt verwijderen?', text: 'De feedback en het actiepunt worden gewist.', ok: 'Verwijder', danger: true})) return;
+          p.feedback = p.feedback.filter(x => x.id !== f.id); persist(p); render();
+        }}, '×'));
+    return row;
+  });
+  count();
+  main.append(
+    h('div', {class: 'char-top'},
+      h('div', {}, h('h1', {}, 'Feedback'), counter),
+      h('div', {style: 'display:flex;gap:8px;flex-wrap:wrap'},
+        h('button', {onclick: () => { ui.view = 'board'; render(); window.scrollTo(0, 0); }}, '← Terug naar stripboard'),
+        h('button', {class: 'primary', onclick: add}, '+ Nieuw punt'))),
+    ...(rows.length ? rows : [h('div', {class: 'empty'}, 'Nog geen feedback. Klik op “+ Nieuw punt”.')]));
 }
 
 function panel(p, key, title) {
