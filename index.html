@@ -172,7 +172,7 @@ const FIREBASE_CONFIG = {
 // ───────── helpers ─────────
 const $ = s => document.querySelector(s);
 const LS = 'stripboard.v2', LS_BK = 'stripboard.lastBackup';
-const MAX_DIVIDERS = 5;
+const MAX_DIVIDERS = 6;
 const ACT_COLORS = [
   {bg: '#fde047', border: '#eab308'}, // Yellow
   {bg: '#fbcfe8', border: '#f472b6'}, // Pink
@@ -204,7 +204,7 @@ const MH_STRIPS = [
   'Turning point: Opportunity 10%',
   'Turning point: Change of plans 25%',
   'Turning point: Point of no return 50%',
-  'Turning point: Major setback',
+  'Turning point: Major setback 75%',
   'Turning point: Climax 90–99%',
   'Turning point: Resolution'
 ];
@@ -305,7 +305,7 @@ function newProject(name) {
     items: [1, 2].map(() => ({id: newId(), type: 'divider'}))};
 }
 function isMhStrip(it) {
-  return !!(it && it.type !== 'divider' && (it.mhLocked || it.color === 'mhDark' || MH_STRIPS.includes(it.text)));
+  return !!(it && it.type !== 'divider' && (it.mhLocked || it.color === 'mhDark' || MH_STRIPS.includes(it.text) || it.text === 'Turning point: Major setback'));
 }
 function normalize(p) {
   let divCount = 0;
@@ -317,12 +317,13 @@ function normalize(p) {
       divCount++;
       items.push({id: it.id || newId(), type: 'divider'});
     } else {
-      const mhLocked = !!(it.mhLocked || it.color === 'mhDark' || MH_STRIPS.includes(it.text ?? it.title ?? it.content ?? ''));
+      const rawText = it.text ?? it.title ?? it.content ?? '';
+      const mhLocked = !!(it.mhLocked || it.color === 'mhDark' || MH_STRIPS.includes(rawText) || rawText === 'Turning point: Major setback');
       const c = mhLocked ? null : (MANUAL_COLORS[it.color] ? it.color : (Object.entries(MANUAL_COLORS).find(([, v]) => v === it.color)?.[0] || null));
       items.push({
         id: it.id || newId(),
         type: 'strip',
-        text: it.text ?? it.title ?? it.content ?? '',
+        text: rawText,
         color: c,
         mhLocked,
         notes: it.notes ?? it.dialogue ?? '',
