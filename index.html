@@ -494,34 +494,59 @@ function renderBackup() {
 }
 
 // ───────── wing sizing & exact strip color syncing ─────────
-function applySegmentColors(slot, stripEls, centerRect) {
-  slot.querySelectorAll('.seg-bands').forEach(n => n.remove());
-  const firstStrip = stripEls[0];
-  const fallbackBg = firstStrip?.dataset.bg || '#fde047';
-  const fallbackText = firstStrip?.dataset.text || '#1c1c1a';
-
-  if (stripEls.length === 1) {
-    slot.style.setProperty('--wb', fallbackBg);
-    slot.style.setProperty('--wt', fallbackText);
-    return;
+function pickDominantStripColor(stripEls, actIdx) {
+  const fallback = ACT_COLORS[actIdx] || ACT_COLORS[0];
+  if (!stripEls.length) {
+    return {bg: fallback.bg, text: '#1c1c1a'};
   }
+  const counts = new Map();
+  let best = null;
+  for (const s of stripEls) {
+    const bg = s.dataset.bg || fallback.bg;
+    const text = s.dataset.text || '#1c1c1a';
+    const key = `${bg}|${text}`;
+    const count = (counts.get(key) || 0) + 1;
+    counts.set(key, count);
+    if (!best || count > best.count) {
+      best = {count, bg, text};
+    }
+  }
+  return best || {bg: fallback.bg, text: '#1c1c1a'};
+}
 
-  const slotRect = slot.getBoundingClientRect();
+function applySegmentColors(slot, stripEls, slotTop, slotHeight, actIdx) {
+  slot.querySelectorAll('.seg-bands').forEach(n => n.remove());
+  const dom = pickDominantStripColor(stripEls, actIdx);
+  slot.style.setProperty('--wb', dom.bg);
+  slot.style.setProperty('--wt', dom.text);
+
+  if (stripEls.length <= 1) return;
+
+  const uniqueColors = new Set(stripEls.map(s => s.dataset.bg || dom.bg));
+  if (uniqueColors.size <= 1) return;
+
   const bands = h('div', {
     class: 'seg-bands',
-    style: 'position:absolute;inset:0;display:flex;flex-direction:column;pointer-events:none;z-index:0'
+    style: 'position:absolute;inset:0;pointer-events:none;z-index:0'
   });
 
-  for (const s of stripEls) {
-    const sr = s.getBoundingClientRect();
-    const hPx = Math.max(4, sr.height);
-    bands.append(h('div', {
-      style: `flex:0 0 ${hPx}px;background:${s.dataset.bg || fallbackBg}`
-    }));
-  }
+  const center = slot.closest('.board-layout')?.querySelector('.board-center');
+  const centerTop = center ? center.getBoundingClientRect().top : 0;
 
-  slot.style.setProperty('--wb', fallbackBg);
-  slot.style.setProperty('--wt', fallbackText);
+  stripEls.forEach((s, idx) => {
+    const sr = s.getBoundingClientRect();
+    const nextSr = stripEls[idx + 1]?.getBoundingClientRect();
+    const bandTop = idx === 0 ? 0 : Math.max(0, sr.top - centerTop - slotTop);
+    const bandBottom = idx === stripEls.length - 1
+      ? slotHeight
+      : Math.min(slotHeight, ((sr.bottom + nextSr.top) / 2) - centerTop - slotTop);
+    const hPx = Math.max(1, bandBottom - bandTop);
+
+    bands.append(h('div', {
+      style: `position:absolute;left:0;right:0;top:${bandTop}px;height:${hPx}px;background:${s.dataset.bg || dom.bg}`
+    }));
+  });
+
   slot.prepend(bands);
 }
 
@@ -537,7 +562,7 @@ function syncStageWings() {
   leftWing.style.height = totalHeight + 'px';
   rightWing.style.height = totalHeight + 'px';
 
-  // Split rows into segments separated by dividers; only show blocks for sections that exist
+  // Split rows into segments separated strictly by divider rows
   const rowEls = [...center.querySelectorAll('.row')];
   const segments = [];
   let curRows = [];
@@ -579,13 +604,14 @@ function syncStageWings() {
     const top = Math.max(0, firstStrip.getBoundingClientRect().top - centerRect.top);
     const bottom = Math.min(totalHeight, lastStrip.getBoundingClientRect().bottom - centerRect.top);
     const height = Math.max(16, bottom - top);
+    const actIdx = Math.min(i, ACT_COLORS.length - 1);
 
     [lSlot, rSlot].forEach(slot => {
       if (!slot) return;
       slot.classList.remove('hidden-seg');
       slot.style.top = top + 'px';
       slot.style.height = height + 'px';
-      applySegmentColors(slot, seg.strips, centerRect);
+      applySegmentColors(slot, seg.strips, top, height, actIdx);
     });
   }
 }
@@ -673,7 +699,7 @@ function render() {
     oninput: e => { p.genre = e.target.value; persist(p); }});
   const logline = h('textarea', {id: 'logline', rows: 2, placeholder: 'Logline…', value: p.logline,
     oninput: e => { p.logline = e.target.value; persist(p); }});
-  const input = h('input', {placeholder: 'Eén zin voor een plotpunt, Enter om toe te voegen…',
+  const input = h('input', {placeholder: 'Eén zin voor een plotpunt, Enter om toe voegen…',
     onkeydown: e => { if (e.key === 'Enter' && input.value.trim()) { addItem('strip', input.value.trim()); } }});
   main.append(h('h1', {}, p.name), genre, logline,
     h('div', {class: 'add'}, input,
