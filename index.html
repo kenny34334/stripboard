@@ -30,21 +30,21 @@
 
   /* Board with left & right 90°-rotated Hauge stage wings */
   .board-layout{display:grid;grid-template-columns:40px minmax(0,1fr) 40px;gap:10px;align-items:stretch}
-  .board-wing{position:relative;min-height:120px}
-  .wing-slot{position:absolute;left:0;right:0;min-height:28px;display:flex;align-items:center;justify-content:center;background:var(--wb,#eaeae4);color:var(--wt,#33332e);border:1px solid var(--wd,#d5d5ce);border-radius:6px;overflow:hidden;transition:top .12s ease,height .12s ease,background-color .15s ease,border-color .15s ease,color .15s ease}
-  .wing-slot.empty-seg{background:#f1f1ed;border-style:dashed;border-color:var(--line);color:var(--mute);opacity:.75}
-  .wing-label{writing-mode:vertical-rl;transform:rotate(180deg);white-space:nowrap;font-size:12px;font-weight:700;letter-spacing:.015em;color:inherit;padding:6px 3px;line-height:1.15;max-height:100%;overflow:hidden;text-overflow:ellipsis}
+  .board-wing{position:relative;min-height:0}
+  .wing-slot{position:absolute;left:0;right:0;display:flex;align-items:center;justify-content:center;background:var(--wb,transparent);color:var(--wt,var(--ink));border:1px solid #111111;border-radius:6px;overflow:hidden;box-sizing:border-box}
+  .wing-slot.hidden-seg{display:none}
+  .wing-label{writing-mode:vertical-rl;transform:rotate(180deg);white-space:nowrap;font-size:12px;font-weight:700;letter-spacing:.015em;color:inherit;padding:6px 3px;line-height:1.15;max-height:100%;overflow:hidden;text-overflow:ellipsis;position:relative;z-index:1}
   .board-center{min-width:0}
 
   .row{position:relative;padding:3px 0}
   .row.dragging{opacity:.35}
   .row.drop-before::before,.row.drop-after::after{content:"";position:absolute;left:0;right:0;height:3px;background:var(--accent);border-radius:2px}
   .row.drop-before::before{top:-2px}.row.drop-after::after{bottom:-2px}
-  .strip{display:flex;align-items:center;gap:8px;background:var(--c,#fde047);color:var(--tc,var(--ink));border:1px solid var(--b,#eab308);border-radius:6px;padding:8px 10px}
-  .strip.fresh{background:#e5e7eb;color:var(--ink);border-color:#9ca3af}
-  .strip.mh-dark{background:#111111;color:#ffffff;border-color:#000000}
+  .strip{display:flex;align-items:center;gap:8px;background:var(--c,#fde047);color:var(--tc,var(--ink));border:1px solid #111111;border-radius:6px;padding:8px 10px}
+  .strip.fresh{background:#e5e7eb;color:var(--ink);border-color:#111111}
+  .strip.mh-dark{background:#111111;color:#ffffff;border-color:#111111}
   .strip.mh-dark .grip{color:#d4d4d8}
-  .strip.mh-dark .ib{background:#27272a;border-color:#3f3f46;color:#ffffff}
+  .strip.mh-dark .ib{background:#27272a;border-color:#52525b;color:#ffffff}
   .strip.mh-dark .ib:hover:not(:disabled){background:#3f3f46}
   .strip.mh-dark .ib.on{background:#3b82f6;border-color:#60a5fa;color:#ffffff}
   .grip{cursor:grab;color:var(--mute);user-select:none}
@@ -493,23 +493,36 @@ function renderBackup() {
   el.className = (state.projects.length && (days === null || days > 14)) ? 'warn' : '';
 }
 
-// ───────── wing sizing & strip color syncing ─────────
-function pickSegmentPalette(stripEls) {
-  if (!stripEls.length) return null;
-  const counts = new Map();
-  let best = null;
-  for (const el of stripEls) {
-    const bg = el.dataset.bg || '#fde047';
-    const border = el.dataset.border || '#eab308';
-    const text = el.dataset.text || '#1c1c1a';
-    const key = `${bg}|${border}|${text}`;
-    const next = (counts.get(key) || 0) + 1;
-    counts.set(key, next);
-    if (!best || next > best.count) {
-      best = {count: next, bg, border, text};
-    }
+// ───────── wing sizing & exact strip color syncing ─────────
+function applySegmentColors(slot, stripEls, centerRect) {
+  slot.querySelectorAll('.seg-bands').forEach(n => n.remove());
+  const firstStrip = stripEls[0];
+  const fallbackBg = firstStrip?.dataset.bg || '#fde047';
+  const fallbackText = firstStrip?.dataset.text || '#1c1c1a';
+
+  if (stripEls.length === 1) {
+    slot.style.setProperty('--wb', fallbackBg);
+    slot.style.setProperty('--wt', fallbackText);
+    return;
   }
-  return best;
+
+  const slotRect = slot.getBoundingClientRect();
+  const bands = h('div', {
+    class: 'seg-bands',
+    style: 'position:absolute;inset:0;display:flex;flex-direction:column;pointer-events:none;z-index:0'
+  });
+
+  for (const s of stripEls) {
+    const sr = s.getBoundingClientRect();
+    const hPx = Math.max(4, sr.height);
+    bands.append(h('div', {
+      style: `flex:0 0 ${hPx}px;background:${s.dataset.bg || fallbackBg}`
+    }));
+  }
+
+  slot.style.setProperty('--wb', fallbackBg);
+  slot.style.setProperty('--wt', fallbackText);
+  slot.prepend(bands);
 }
 
 function syncStageWings() {
@@ -520,10 +533,11 @@ function syncStageWings() {
   if (!layout || !center || !leftWing || !rightWing) return;
 
   const centerRect = center.getBoundingClientRect();
-  const totalHeight = Math.max(center.offsetHeight, 120);
+  const totalHeight = center.offsetHeight;
   leftWing.style.height = totalHeight + 'px';
   rightWing.style.height = totalHeight + 'px';
 
+  // Split rows into segments separated by dividers; only show blocks for sections that exist
   const rowEls = [...center.querySelectorAll('.row')];
   const segments = [];
   let curRows = [];
@@ -552,39 +566,26 @@ function syncStageWings() {
     const seg = segments[i];
 
     if (!seg || !seg.rows.length) {
-      const fallbackTop = (i * totalHeight) / slotCount;
-      const fallbackH = Math.max(24, totalHeight / slotCount - 4);
       [lSlot, rSlot].forEach(slot => {
         if (!slot) return;
-        slot.classList.add('empty-seg');
-        slot.style.top = fallbackTop + 'px';
-        slot.style.height = fallbackH + 'px';
-        slot.style.setProperty('--wb', '#f1f1ed');
-        slot.style.setProperty('--wd', '#e0e0da');
-        slot.style.setProperty('--wt', '#77776f');
+        slot.classList.add('hidden-seg');
+        slot.querySelectorAll('.seg-bands').forEach(n => n.remove());
       });
       continue;
     }
 
-    const firstRect = seg.rows[0].getBoundingClientRect();
-    const lastRect = seg.rows[seg.rows.length - 1].getBoundingClientRect();
-    const top = Math.max(0, firstRect.top - centerRect.top + 3);
-    const bottom = Math.min(totalHeight, lastRect.bottom - centerRect.top - 3);
-    const height = Math.max(26, bottom - top);
-
-    const pal = pickSegmentPalette(seg.strips);
-    const bg = pal ? pal.bg : '#eaeae4';
-    const border = pal ? pal.border : '#d5d5ce';
-    const text = pal ? pal.text : '#1c1c1a';
+    const firstStrip = seg.rows[0].querySelector('.strip') || seg.rows[0];
+    const lastStrip = seg.rows[seg.rows.length - 1].querySelector('.strip') || seg.rows[seg.rows.length - 1];
+    const top = Math.max(0, firstStrip.getBoundingClientRect().top - centerRect.top);
+    const bottom = Math.min(totalHeight, lastStrip.getBoundingClientRect().bottom - centerRect.top);
+    const height = Math.max(16, bottom - top);
 
     [lSlot, rSlot].forEach(slot => {
       if (!slot) return;
-      slot.classList.remove('empty-seg');
+      slot.classList.remove('hidden-seg');
       slot.style.top = top + 'px';
       slot.style.height = height + 'px';
-      slot.style.setProperty('--wb', bg);
-      slot.style.setProperty('--wd', border);
-      slot.style.setProperty('--wt', text);
+      applySegmentColors(slot, seg.strips, centerRect);
     });
   }
 }
