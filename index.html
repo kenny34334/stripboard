@@ -35,10 +35,12 @@
   .board-layout.wings-hidden{grid-template-columns:minmax(0,1fr);gap:0}
   .board-layout.wings-hidden .board-wing{display:none}
   .board-wing{position:relative;min-height:0}
-  .wing-slot{position:absolute;left:0;right:0;display:flex;align-items:center;justify-content:center;background:var(--wb,transparent);color:var(--wt,var(--ink));border:1px solid #111111;border-radius:6px;overflow:hidden;box-sizing:border-box}
+  .wing-slot{position:absolute;left:0;right:0;display:flex;align-items:center;justify-content:center;background:var(--wb,transparent);color:var(--wt,var(--ink));border:1px solid #111111;border-radius:6px;overflow:hidden;box-sizing:border-box;padding:4px 6px}
   .wing-slot.hidden-seg{display:none}
-  .wing-label{display:flex;flex-direction:column;gap:2px;font-size:12px;font-weight:700;color:inherit;padding:4px 10px;line-height:1.2;max-height:100%;overflow:hidden;position:relative;z-index:1;text-align:center;align-items:center}
-  .wing-label small{display:block;font-size:11px;font-weight:600;opacity:.8}
+  .wing-label{display:flex;flex-direction:column;gap:2px;font-size:11.5px;font-weight:700;color:inherit;padding:2px 4px;line-height:1.2;max-height:100%;overflow-y:auto;scrollbar-width:none;position:relative;z-index:1;text-align:center;align-items:center;width:100%}
+  .wing-label::-webkit-scrollbar{display:none}
+  .wing-title{font-weight:800;font-size:12px;margin-bottom:2px;letter-spacing:.01em}
+  .wing-label small{display:block;font-size:10.5px;font-weight:500;opacity:.88;line-height:1.22}
   .wing-label small.br{white-space:nowrap;font-weight:500}
   .board-center{min-width:0}
 
@@ -210,20 +212,20 @@ const COLOR_LABELS = {
 };
 const MH_COLOR = {bg: '#9ca3af', border: '#6b7280', text: '#111827'};
 const MH_STRIPS = [
-  'Turning point: Opportunity 10%',
-  'Turning point: Change of plans 25%',
-  'Turning point: Point of no return 50%',
-  'Turning point: Major setback 75%',
-  'Turning point: Climax 90–99%',
-  'Turning point: Resolution'
+  '10% | Turning point | Opportunity',
+  '25% | Turning point | Change of plans',
+  '50% | Turning point | Point of no return',
+  '75% | Turning point | Major setback',
+  '90% | Turning point | Climax',
+  '95% Resolution'
 ];
 const LEFT_STAGE_SECTIONS = [
-  ['1. Setup', 'Living in Identity', '(protective armor)'],
-  ['2. New situation', 'Glimpses of Essence'],
-  ['3. Progress', 'Moving toward Essence'],
-  ['4. Complications & Higher stakes', 'Committed to Essence, growing Fear'],
-  ['5. Final Push', 'Living Essence with everything to lose'],
-  ['6. Aftermath', 'Essence realized', '(or trapped in Identity)']
+  ['Setup', 'Opening Image', 'World', 'Living in identity', 'Protective Armor'],
+  ['New situation', 'Need', 'Desire', 'Ghost', 'Glimpses of essence', 'Theme', 'Inciting incident', 'Debate', 'Premise'],
+  ['Progress', 'Fun and games', 'Moving toward essence', 'Progressive complications', 'First revelation', 'Decision', 'Plan', 'Counterattack'],
+  ['Complications & higher stakes', 'Committed to essence', 'Growing fear', 'Harder obstacles', 'Stronger counterattack', 'Opponent’s plan', 'Invincible opponent', 'Attack by ally', 'Second revelation'],
+  ['Final Push', 'All is lost', 'Dark night of the soul', 'Living essence with everything to lose', 'Third revelation', 'Moral decision', 'Audience Revelation'],
+  ['Aftermath', 'Essence realized or trapped in identity', 'Dramatic need resolved', 'New state']
 ];
 const FEEDBACK_COLORS = {
   yellow: {label: 'Geel',  bg: '#fef3c0', border: '#f0dc85'},
@@ -243,12 +245,12 @@ const CHARACTER_FIELDS = [
   {key: 'characterArc', label: '9. Character Arc',             hint: 'How do they move from Identity toward Essence, including setbacks and moments of retreat?'}
 ];
 const HAUGE_STAGES = [
-  ['1. Setup (~0–10%)', 'Opportunity (~10%)', 'Living in Identity (protective armor)'],
-  ['2. New Situation (~10–25%)', 'Change of Plans (~25%)', 'Glimpses of Essence'],
-  ['3. Progress (~25–50%)', 'Point of No Return (~50%)', 'Moving toward Essence'],
-  ['4. Complications & Higher Stakes (~50–75%)', 'Major Setback (~75%)', 'Committed to Essence, growing Fear'],
-  ['5. Final Push (~75–99%)', 'Climax (~90–99%)', 'Living Essence with everything to lose'],
-  ['6. Aftermath (~99–100%)', 'Resolution', 'Essence realized (or trapped in Identity)']
+  ['Setup', '10% | Turning point | Opportunity', 'Opening Image · World · Living in identity · Protective Armor'],
+  ['New situation', '25% | Turning point | Change of plans', 'Need · Desire · Ghost · Glimpses of essence · Theme · Inciting incident · Debate · Premise'],
+  ['Progress', '50% | Turning point | Point of no return', 'Fun and games · Moving toward essence · Progressive complications · First revelation · Decision · Plan · Counterattack'],
+  ['Complications & higher stakes', '75% | Turning point | Major setback', 'Committed to essence · Growing fear · Harder obstacles · Stronger counterattack · Opponent’s plan · Invincible opponent · Attack by ally · Second revelation'],
+  ['Final Push', '90% | Turning point | Climax', 'All is lost · Dark night of the soul · Living essence with everything to lose · Third revelation · Moral decision · Audience Revelation'],
+  ['Aftermath', '95% Resolution', 'Essence realized or trapped in identity · Dramatic need resolved · New state']
 ];
 const HAUGE_SENTENCE = 'My hero wants [visible outer goal], but to get it they must risk [core fear] and let go of [identity].';
 const MAX_VISUALS = 4, MAX_PROJECT_SIZE = 950000;
@@ -306,7 +308,8 @@ function newProject(name) {
     items: [1, 2].map(() => ({id: newId(), type: 'divider'}))};
 }
 function isMhText(text) {
-  return /^\s*turning point\b/i.test(String(text || ''));
+  const s = String(text || '').trim();
+  return /^(?:\d+%\s*\|\s*)?turning point\b/i.test(s) || /^95%\s*resolution$/i.test(s);
 }
 function isMhStrip(it) {
   return !!(it && it.type !== 'divider' && (it.color === 'mhDark' || isMhText(it.text)));
@@ -647,10 +650,13 @@ function render() {
     return r;
   });
 
-  const leftWing = h('aside', {class: 'board-wing left', 'aria-label': 'Hauge stages & inner journey'},
+  const leftWing = h('aside', {class: 'board-wing left', 'aria-label': 'Story structure stages'},
     ...LEFT_STAGE_SECTIONS.map(([outer, ...inner]) =>
-      h('div', {class: 'wing-slot', title: `${outer} · ${inner.join(' ')}`},
-        h('span', {class: 'wing-label'}, outer, ...inner.map(t => h('small', {class: t.startsWith('(') ? 'br' : ''}, t)))
+      h('div', {class: 'wing-slot', title: `${outer} · ${inner.join(' · ')}`},
+        h('span', {class: 'wing-label'},
+          h('span', {class: 'wing-title'}, outer),
+          ...inner.map(t => h('small', {class: t.startsWith('(') ? 'br' : ''}, t))
+        )
       )
     )
   );
