@@ -35,13 +35,17 @@
   .board-layout.wings-hidden{grid-template-columns:minmax(0,1fr);gap:0}
   .board-layout.wings-hidden .board-wing{display:none}
   .board-wing{position:relative;min-height:0}
-  .wing-slot{position:absolute;left:0;right:0;display:flex;align-items:center;justify-content:flex-start;background:var(--wb,transparent);color:var(--wt,var(--ink));border:1px solid #111111;border-radius:6px;overflow:hidden;box-sizing:border-box}
+  .wing-slot{position:absolute;left:0;right:0;display:flex;align-items:center;justify-content:center;background:var(--wb,transparent);color:var(--wt,var(--ink));border:1px solid #111111;border-radius:6px;overflow:hidden;box-sizing:border-box}
   .wing-slot.hidden-seg{display:none}
-  .wing-label{display:flex;flex-direction:column;gap:2px;font-size:12px;font-weight:700;color:inherit;padding:4px 10px;line-height:1.2;max-height:100%;overflow:hidden;position:relative;z-index:1;text-align:left}
+  .wing-label{display:flex;flex-direction:column;gap:2px;font-size:12px;font-weight:700;color:inherit;padding:4px 10px;line-height:1.2;max-height:100%;overflow:hidden;position:relative;z-index:1;text-align:center;align-items:center}
   .wing-label small{display:block;font-size:11px;font-weight:600;opacity:.8}
+  .wing-label small.br{white-space:nowrap;font-weight:500}
   .board-center{min-width:0}
 
   .row{position:relative;padding:3px 0}
+  .row[data-act="1"]{background:rgba(30,41,59,.065);box-shadow:-6px 0 0 rgba(30,41,59,.065),6px 0 0 rgba(30,41,59,.065)}
+  .act-tag{display:flex;align-items:center;gap:10px;padding:7px 0 5px;font:700 10px/1 system-ui,sans-serif;letter-spacing:.16em;color:var(--mute);user-select:none}
+  .act-tag::before,.act-tag::after{content:"";flex:1;border-top:1px dashed #9a9a92}
   .row.dragging{opacity:.35}
   .row.drop-before::before,.row.drop-after::after{content:"";position:absolute;left:0;right:0;height:3px;background:var(--accent);border-radius:2px}
   .row.drop-before::before{top:-2px}.row.drop-after::after{bottom:-2px}
@@ -214,12 +218,12 @@ const MH_STRIPS = [
   'Turning point: Resolution'
 ];
 const LEFT_STAGE_SECTIONS = [
-  ['1. Setup', 'Living in Identity (protective armor)'],
+  ['1. Setup', 'Living in Identity', '(protective armor)'],
   ['2. New situation', 'Glimpses of Essence'],
   ['3. Progress', 'Moving toward Essence'],
   ['4. Complications & Higher stakes', 'Committed to Essence, growing Fear'],
   ['5. Final Push', 'Living Essence with everything to lose'],
-  ['6. Aftermath', 'Essence realized (or trapped in Identity)']
+  ['6. Aftermath', 'Essence realized', '(or trapped in Identity)']
 ];
 const FEEDBACK_COLORS = {
   yellow: {label: 'Geel',  bg: '#fef3c0', border: '#f0dc85'},
@@ -628,20 +632,25 @@ function render() {
   // Groups are purely positional: every separator (MH strip when MH is on, otherwise a divider)
   // starts a new group, so colours and sidebars always follow what is actually on the board.
   const lastGroup = ACT_COLORS.length - 1;
-  let sepCount = 0;
+  let sepCount = 0, prevAct = 0;
   const rows = p.items.map(it => {
     const isSep = mhActive ? isMhStrip(it) : it.type === 'divider';
     const g = sepCount;
     const r = rowFor(p, it, Math.min(g, lastGroup));
-    if (isSep) { sepCount++; r.dataset.group = '-1'; }
-    else r.dataset.group = String(g <= lastGroup ? g : -1);
+    // Aftermath (last group) runs to the very end, including the final separator (Resolution)
+    r.dataset.group = String(isSep && g < lastGroup ? -1 : Math.min(g, lastGroup));
+    if (isSep) sepCount++;
+    // Act 1 = stages 1-2, Act 2 = 3-4, Act 3 = 5-6: subtle tint on Act 2 + a dashed label where an act starts
+    const act = Math.floor(Math.min(g, lastGroup) / 2);
+    r.dataset.act = String(act);
+    if (act > prevAct) { r.prepend(h('div', {class: 'act-tag'}, 'ACT ' + (act + 1))); prevAct = act; }
     return r;
   });
 
   const leftWing = h('aside', {class: 'board-wing left', 'aria-label': 'Hauge stages & inner journey'},
-    ...LEFT_STAGE_SECTIONS.map(([outer, inner]) =>
-      h('div', {class: 'wing-slot', title: `${outer} · ${inner}`},
-        h('span', {class: 'wing-label'}, outer, h('small', {}, inner))
+    ...LEFT_STAGE_SECTIONS.map(([outer, ...inner]) =>
+      h('div', {class: 'wing-slot', title: `${outer} · ${inner.join(' ')}`},
+        h('span', {class: 'wing-label'}, outer, ...inner.map(t => h('small', {class: t.startsWith('(') ? 'br' : ''}, t)))
       )
     )
   );
