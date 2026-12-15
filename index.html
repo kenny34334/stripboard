@@ -31,13 +31,14 @@
   .add input{flex:1;min-width:200px;padding:9px 10px;border:1px solid var(--line);border-radius:6px}
 
   /* Board with left & right 90°-rotated Hauge stage wings */
-  .board-layout{display:grid;grid-template-columns:40px minmax(0,1fr) 40px;gap:10px;align-items:stretch}
+  .board-layout{display:grid;grid-template-columns:190px minmax(0,1fr);gap:10px;align-items:stretch}
   .board-layout.wings-hidden{grid-template-columns:minmax(0,1fr);gap:0}
   .board-layout.wings-hidden .board-wing{display:none}
   .board-wing{position:relative;min-height:0}
-  .wing-slot{position:absolute;left:0;right:0;display:flex;align-items:center;justify-content:center;background:var(--wb,transparent);color:var(--wt,var(--ink));border:1px solid #111111;border-radius:6px;overflow:hidden;box-sizing:border-box}
+  .wing-slot{position:absolute;left:0;right:0;display:flex;align-items:center;justify-content:flex-start;background:var(--wb,transparent);color:var(--wt,var(--ink));border:1px solid #111111;border-radius:6px;overflow:hidden;box-sizing:border-box}
   .wing-slot.hidden-seg{display:none}
-  .wing-label{writing-mode:vertical-rl;transform:rotate(180deg);white-space:nowrap;font-size:12px;font-weight:700;letter-spacing:.015em;color:inherit;padding:6px 3px;line-height:1.15;max-height:100%;overflow:hidden;text-overflow:ellipsis;position:relative;z-index:1}
+  .wing-label{display:flex;flex-direction:column;gap:2px;font-size:12px;font-weight:700;color:inherit;padding:4px 10px;line-height:1.2;max-height:100%;overflow:hidden;position:relative;z-index:1;text-align:left}
+  .wing-label small{display:block;font-size:11px;font-weight:600;opacity:.8}
   .board-center{min-width:0}
 
   .row{position:relative;padding:3px 0}
@@ -127,9 +128,9 @@
   .fb-row.done .fb-action{text-decoration:line-through}
 
   @media (max-width:760px){
-    .board-layout{grid-template-columns:32px minmax(0,1fr) 32px;gap:6px}
+    .board-layout{grid-template-columns:104px minmax(0,1fr);gap:6px}
     .board-layout.wings-hidden{grid-template-columns:minmax(0,1fr);gap:0}
-    .wing-label{font-size:11px}
+    .wing-label{font-size:10.5px;padding:3px 6px}.wing-label small{font-size:9.5px}
     .char-grid{grid-template-columns:1fr}.char-fields{grid-template-columns:1fr}.char-meta{grid-template-columns:1fr}.char-meta-del{align-self:stretch}
   }
   @media (max-width:600px){
@@ -213,20 +214,12 @@ const MH_STRIPS = [
   'Turning point: Resolution'
 ];
 const LEFT_STAGE_SECTIONS = [
-  '1. Setup',
-  '2. New situation',
-  '3. Progress',
-  '4. Complications & Higher stakes',
-  '5. Final Push',
-  '6. Aftermath'
-];
-const RIGHT_INNER_SECTIONS = [
-  '1. Living in Identity (protective armor)',
-  '2. Glimpses of Essence',
-  '3. Moving toward Essence',
-  '4. Committed to Essence, growing Fear',
-  '5. Living Essence with everything to lose',
-  '6. Essence realized (or trapped in Identity)'
+  ['1. Setup', 'Living in Identity (protective armor)'],
+  ['2. New situation', 'Glimpses of Essence'],
+  ['3. Progress', 'Moving toward Essence'],
+  ['4. Complications & Higher stakes', 'Committed to Essence, growing Fear'],
+  ['5. Final Push', 'Living Essence with everything to lose'],
+  ['6. Aftermath', 'Essence realized (or trapped in Identity)']
 ];
 const FEEDBACK_COLORS = {
   yellow: {label: 'Geel',  bg: '#fef3c0', border: '#f0dc85'},
@@ -308,18 +301,11 @@ function newProject(name) {
   return {id: newId(), name, genre: '', logline: '', filmNotes: '', dialogNotes: '', characters: [], feedback: [], updatedAt: Date.now(),
     items: [1, 2].map(() => ({id: newId(), type: 'divider'}))};
 }
-function isMhStrip(it) {
-  return !!(it && it.type !== 'divider' && (it.mhLocked || it.color === 'mhDark' || getMhStageIndex(it.text) >= 0));
+function isMhText(text) {
+  return /^\s*turning point\b/i.test(String(text || ''));
 }
-function getMhStageIndex(text) {
-  const norm = String(text || '').trim().toLowerCase();
-  if (norm.includes('opportunity')) return 0;
-  if (norm.includes('change of plans')) return 1;
-  if (norm.includes('point of no return')) return 2;
-  if (norm.includes('major setback')) return 3;
-  if (norm.includes('climax')) return 4;
-  if (norm.includes('resolution')) return 5;
-  return -1;
+function isMhStrip(it) {
+  return !!(it && it.type !== 'divider' && (it.color === 'mhDark' || isMhText(it.text)));
 }
 function normalize(p) {
   let divCount = 0;
@@ -332,7 +318,7 @@ function normalize(p) {
       items.push({id: it.id || newId(), type: 'divider'});
     } else {
       const rawText = it.text ?? it.title ?? it.content ?? '';
-      const mhLocked = !!(it.mhLocked || it.color === 'mhDark' || getMhStageIndex(rawText) >= 0);
+      const mhLocked = it.color === 'mhDark' || isMhText(rawText);
       const c = mhLocked ? null : (MANUAL_COLORS[it.color] ? it.color : (Object.entries(MANUAL_COLORS).find(([, v]) => v === it.color)?.[0] || null));
       items.push({
         id: it.id || newId(),
@@ -555,104 +541,34 @@ function syncStageWings() {
   const layout = $('#main .board-layout');
   const center = layout?.querySelector('.board-center');
   const leftWing = layout?.querySelector('.board-wing.left');
-  const rightWing = layout?.querySelector('.board-wing.right');
-  if (!layout || !center || !leftWing || !rightWing || layout.classList.contains('wings-hidden')) return;
+  if (!layout || !center || !leftWing || layout.classList.contains('wings-hidden')) return;
 
   const centerRect = center.getBoundingClientRect();
   const totalHeight = Math.max(center.offsetHeight, 360);
   leftWing.style.height = totalHeight + 'px';
-  rightWing.style.height = totalHeight + 'px';
 
-  const leftSlots = [...leftWing.querySelectorAll('.wing-slot')];
-  const rightSlots = [...rightWing.querySelectorAll('.wing-slot')];
-  const slotCount = leftSlots.length;
-
-  const rowEls = [...center.querySelectorAll('.row')];
-  const mhMarkers = [];
-  rowEls.forEach((row, idx) => {
-    const stageIdx = Number(row.dataset.mhStage);
-    if (Number.isInteger(stageIdx) && stageIdx >= 0 && stageIdx < slotCount) {
-      mhMarkers.push({stageIdx, rowIdx: idx});
-    }
+  const slots = [...leftWing.querySelectorAll('.wing-slot')];
+  // Rows per group (group = number of separators above); separators themselves are skipped
+  const groups = slots.map(() => []);
+  center.querySelectorAll('.row').forEach(row => {
+    const g = Number(row.dataset.group);
+    if (Number.isInteger(g) && g >= 0 && g < slots.length) groups[g].push(row);
   });
 
-  // Mode A: MH blocks are present -> align wings strictly to MH turning-point blocks
-  if (mhMarkers.length) {
-    const segments = Array.from({length: slotCount}, () => ({rows: [], strips: []}));
-    let currentStage = 0;
-
-    rowEls.forEach((row, idx) => {
-      const marker = mhMarkers.find(m => m.rowIdx === idx);
-      if (marker && marker.stageIdx > currentStage) {
-        currentStage = marker.stageIdx;
-      }
-
-      const bucket = Math.min(currentStage, slotCount - 1);
-      segments[bucket].rows.push(row);
-      const strip = row.querySelector('.strip');
-      if (strip) segments[bucket].strips.push(strip);
-
-      if (marker && marker.stageIdx < slotCount - 1) {
-        currentStage = marker.stageIdx + 1;
-      }
-    });
-
-    for (let i = 0; i < slotCount; i++) {
-      const lSlot = leftSlots[i];
-      const rSlot = rightSlots[i];
-      const seg = segments[i];
-
-      if (!seg || !seg.rows.length) {
-        [lSlot, rSlot].forEach(slot => {
-          if (slot) slot.classList.add('hidden-seg');
-        });
-        continue;
-      }
-
-      const firstEl = seg.rows[0].querySelector('.strip, .divider') || seg.rows[0];
-      const lastEl = seg.rows[seg.rows.length - 1].querySelector('.strip, .divider') || seg.rows[seg.rows.length - 1];
-      const top = Math.max(0, firstEl.getBoundingClientRect().top - centerRect.top);
-      const bottom = Math.min(totalHeight, lastEl.getBoundingClientRect().bottom - centerRect.top);
-      const height = Math.max(16, bottom - top);
-      const maj = pickMajorityStripColor(seg.strips, i);
-
-      [lSlot, rSlot].forEach(slot => {
-        if (!slot) return;
-        slot.classList.remove('hidden-seg');
-        slot.style.top = top + 'px';
-        slot.style.height = height + 'px';
-        slot.style.setProperty('--wb', maj.bg);
-        slot.style.setProperty('--wt', maj.text);
-      });
-    }
-    return;
-  }
-
-  // Mode B: No MH blocks on the board yet -> keep all 6 wings visible in equal bands
-  // colored by the majority strip color falling within each band
-  const allStrips = [...center.querySelectorAll('.strip')];
-  const gap = 4;
-  const bandHeight = Math.max(24, (totalHeight - gap * (slotCount - 1)) / slotCount);
-
-  for (let i = 0; i < slotCount; i++) {
-    const top = Math.round(i * (bandHeight + gap));
-    const height = i === slotCount - 1 ? Math.max(24, totalHeight - top) : Math.round(bandHeight);
-    const bandStrips = allStrips.filter(s => {
-      const r = s.getBoundingClientRect();
-      const mid = (r.top + r.bottom) / 2 - centerRect.top;
-      return mid >= top && mid < top + height;
-    });
-    const maj = pickMajorityStripColor(bandStrips, i);
-
-    [leftSlots[i], rightSlots[i]].forEach(slot => {
-      if (!slot) return;
-      slot.classList.remove('hidden-seg');
-      slot.style.top = top + 'px';
-      slot.style.height = height + 'px';
-      slot.style.setProperty('--wb', maj.bg);
-      slot.style.setProperty('--wt', maj.text);
-    });
-  }
+  slots.forEach((slot, i) => {
+    const rows = groups[i];
+    if (!rows.length) { slot.classList.add('hidden-seg'); return; }
+    const firstEl = rows[0].querySelector('.strip, .divider') || rows[0];
+    const lastEl = rows[rows.length - 1].querySelector('.strip, .divider') || rows[rows.length - 1];
+    const top = Math.max(0, firstEl.getBoundingClientRect().top - centerRect.top);
+    const bottom = Math.min(totalHeight, lastEl.getBoundingClientRect().bottom - centerRect.top);
+    const col = ACT_COLORS[i] || ACT_COLORS[0];
+    slot.classList.remove('hidden-seg');
+    slot.style.top = top + 'px';
+    slot.style.height = Math.max(16, bottom - top) + 'px';
+    slot.style.setProperty('--wb', col.bg);
+    slot.style.setProperty('--wt', '#1c1c1a');
+  });
 }
 
 // ───────── render ─────────
@@ -709,43 +625,23 @@ function render() {
 
   const divCount = p.items.filter(i => i.type === 'divider').length;
   const mhActive = p.items.some(isMhStrip);
-  let actIdx = 0;
+  // Groups are purely positional: every separator (MH strip when MH is on, otherwise a divider)
+  // starts a new group, so colours and sidebars always follow what is actually on the board.
+  const lastGroup = ACT_COLORS.length - 1;
+  let sepCount = 0;
   const rows = p.items.map(it => {
-    if (mhActive) {
-      // MH strips define the groups: strips above/below each turning point get a different ACT color
-      const mhStage = it.type !== 'divider' ? getMhStageIndex(it.text) : -1;
-      if (mhStage >= 0) {
-        // Align group with stage index, then advance for everything after this MH strip
-        if (mhStage > actIdx) actIdx = Math.min(mhStage, ACT_COLORS.length - 1);
-        const r = rowFor(p, it, actIdx);
-        if (mhStage < ACT_COLORS.length - 1) {
-          actIdx = Math.min(mhStage + 1, ACT_COLORS.length - 1);
-        }
-        return r;
-      }
-      // Normal strip or divider between MH markers → current group color
-      return rowFor(p, it, actIdx);
-    }
-    // Without MH: dividers still define the color groups
-    if (it.type === 'divider') {
-      const r = rowFor(p, it, actIdx);
-      actIdx = Math.min(actIdx + 1, ACT_COLORS.length - 1);
-      return r;
-    }
-    return rowFor(p, it, actIdx);
+    const isSep = mhActive ? isMhStrip(it) : it.type === 'divider';
+    const g = sepCount;
+    const r = rowFor(p, it, Math.min(g, lastGroup));
+    if (isSep) { sepCount++; r.dataset.group = '-1'; }
+    else r.dataset.group = String(g <= lastGroup ? g : -1);
+    return r;
   });
 
-  const leftWing = h('aside', {class: 'board-wing left', 'aria-label': 'Six-Stage Sections'},
-    ...LEFT_STAGE_SECTIONS.map(label =>
-      h('div', {class: 'wing-slot', title: label},
-        h('span', {class: 'wing-label'}, label)
-      )
-    )
-  );
-  const rightWing = h('aside', {class: 'board-wing right', 'aria-label': 'Inner Journey Stages'},
-    ...RIGHT_INNER_SECTIONS.map(label =>
-      h('div', {class: 'wing-slot inner', title: label},
-        h('span', {class: 'wing-label'}, label)
+  const leftWing = h('aside', {class: 'board-wing left', 'aria-label': 'Hauge stages & inner journey'},
+    ...LEFT_STAGE_SECTIONS.map(([outer, inner]) =>
+      h('div', {class: 'wing-slot', title: `${outer} · ${inner}`},
+        h('span', {class: 'wing-label'}, outer, h('small', {}, inner))
       )
     )
   );
@@ -762,8 +658,8 @@ function render() {
       h('button', {class: 'primary', onclick: () => input.value.trim() && addItem('strip', input.value.trim())}, 'Strip toevoegen'),
       h('button', {disabled: divCount >= MAX_DIVIDERS, title: divCount >= MAX_DIVIDERS ? `Maximaal ${MAX_DIVIDERS} scheidingsbalken` : '', onclick: () => addItem('divider')}, '+ Scheidingsbalk'),
       h('button', {class: 'mh-btn' + (mhActive ? ' on' : ''), 'aria-pressed': mhActive, title: mhActive ? 'Verberg Michael Hauge turning-point strips' : 'Toon Michael Hauge turning-point strips', onclick: toggleMHStrips}, 'MH'),
-      h('button', {class: 'sb-btn' + (ui.sidebarsOpen ? ' on' : ''), 'aria-pressed': ui.sidebarsOpen, title: ui.sidebarsOpen ? 'Verberg linker en rechter sidebars' : 'Toon linker en rechter sidebars', onclick: toggleSidebars}, 'Sidebars')),
-    h('div', {class: 'board-layout' + (ui.sidebarsOpen ? '' : ' wings-hidden')}, leftWing, centerBoard, rightWing),
+      h('button', {class: 'sb-btn' + (ui.sidebarsOpen ? ' on' : ''), 'aria-pressed': ui.sidebarsOpen, title: ui.sidebarsOpen ? 'Verberg sidebar' : 'Toon sidebar', onclick: toggleSidebars}, 'Sidebars')),
+    h('div', {class: 'board-layout' + (ui.sidebarsOpen ? '' : ' wings-hidden')}, leftWing, centerBoard),
     panel(p, 'filmNotes', 'Algemene filmnotities'),
     panel(p, 'dialogNotes', 'Dialoognotities'),
     h('footer', {}, h('button', {onclick: resetBoard}, 'Board leegmaken')));
@@ -1028,12 +924,10 @@ function dropIcon() {
   svg.append(path); return svg;
 }
 function rowFor(p, it, actIdx = 0) {
-  const mhStage = it.type !== 'divider' ? getMhStageIndex(it.text) : -1;
   const row = h('div', {
     class: 'row',
     draggable: true,
-    'data-type': it.type,
-    ...(mhStage >= 0 ? {'data-mh-stage': String(mhStage)} : {})
+    'data-type': it.type
   });
   row.addEventListener('dragstart', e => { if (ui.freshId === it.id) ui.freshId = null; ui.dragId = it.id; e.dataTransfer.effectAllowed = 'move'; e.dataTransfer.setData('text/plain', it.id); row.classList.add('dragging'); });
   row.addEventListener('dragend', () => { ui.dragId = null; clearInd(); row.classList.remove('dragging'); });
