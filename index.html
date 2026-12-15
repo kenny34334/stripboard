@@ -185,15 +185,15 @@ const $ = s => document.querySelector(s);
 const LS = 'stripboard.v2', LS_BK = 'stripboard.lastBackup';
 const MAX_DIVIDERS = 6;
 const ACT_COLORS = [
-  // Act 1: Setup & New Situation (Rose / Pink shades - close together)
-  {bg: '#fbcfe8', border: '#f472b6'}, // Setup (Medium-Light Pink)
+  // Act 1: Setup & New Situation (Two shades of Pink)
+  {bg: '#fbcfe8', border: '#f472b6'}, // Setup (Light Pink)
   {bg: '#f472b6', border: '#db2777'}, // New Situation (Slightly Darker Pink)
-  // Act 2: Progress & Complications & Higher Stakes (Blue shades - close together)
-  {bg: '#bae6fd', border: '#38bdf8'}, // Progress (Medium-Light Sky Blue)
-  {bg: '#7dd3fc', border: '#0284c7'}, // Complications & Higher Stakes (Slightly Darker Blue)
-  // Act 3: Final Push & Aftermath (Mint / Sage Green shades - close together, distinct from Act 1 & 2)
-  {bg: '#bbf7d0', border: '#4ade80'}, // Final Push (Medium-Light Green)
-  {bg: '#86efac', border: '#16a34a'}  // Aftermath (Slightly Darker Green)
+  // Act 2: Progress & Complications & Higher Stakes (Two shades of Yellow)
+  {bg: '#fef08a', border: '#eab308'}, // Progress (Light Yellow)
+  {bg: '#fde047', border: '#ca8a04'}, // Complications & Higher Stakes (Slightly Darker Yellow)
+  // Act 3: Final Push & Aftermath (Two shades of Brown)
+  {bg: '#e6ccb2', border: '#b08968'}, // Final Push (Light Warm Brown / Tan)
+  {bg: '#d4a373', border: '#9c6644'}  // Aftermath + Resolution (Slightly Darker Brown)
 ];
 const MANUAL_COLORS = {
   green:  {bg: '#86efac', border: '#4ade80'},
