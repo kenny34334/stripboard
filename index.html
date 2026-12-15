@@ -185,12 +185,15 @@ const $ = s => document.querySelector(s);
 const LS = 'stripboard.v2', LS_BK = 'stripboard.lastBackup';
 const MAX_DIVIDERS = 6;
 const ACT_COLORS = [
-  {bg: '#fde047', border: '#eab308'}, // Yellow
-  {bg: '#fbcfe8', border: '#f472b6'}, // Pink
-  {bg: '#93c5fd', border: '#60a5fa'}, // Blue
-  {bg: '#fde68a', border: '#f59e0b'}, // Warm Amber
-  {bg: '#99f6e4', border: '#2dd4bf'}, // Soft Teal
-  {bg: '#ddd6fe', border: '#a78bfa'}  // Soft Violet
+  // Act 1: Setup & New Situation (Rose / Pink shades)
+  {bg: '#fce7f3', border: '#f472b6'}, // Setup (Light Pink)
+  {bg: '#f9a8d4', border: '#ec4899'}, // New Situation (Deeper Pink)
+  // Act 2: Progress & Complications & Higher Stakes (Sky / Blue shades)
+  {bg: '#e0f2fe', border: '#38bdf8'}, // Progress (Light Sky Blue)
+  {bg: '#93c5fd', border: '#3b82f6'}, // Complications & Higher Stakes (Deeper Blue)
+  // Act 3: Final Push & Aftermath (Amber / Gold shades)
+  {bg: '#fef3c7', border: '#f59e0b'}, // Final Push (Light Warm Amber)
+  {bg: '#fcd34d', border: '#d97706'}  // Aftermath (Deeper Gold)
 ];
 const MANUAL_COLORS = {
   green:  {bg: '#86efac', border: '#4ade80'},
