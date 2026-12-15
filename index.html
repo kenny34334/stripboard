@@ -185,15 +185,15 @@ const $ = s => document.querySelector(s);
 const LS = 'stripboard.v2', LS_BK = 'stripboard.lastBackup';
 const MAX_DIVIDERS = 6;
 const ACT_COLORS = [
-  // Act 1: Setup & New Situation (Rose / Pink shades)
-  {bg: '#fce7f3', border: '#f472b6'}, // Setup (Light Pink)
-  {bg: '#f9a8d4', border: '#ec4899'}, // New Situation (Deeper Pink)
-  // Act 2: Progress & Complications & Higher Stakes (Sky / Blue shades)
-  {bg: '#e0f2fe', border: '#38bdf8'}, // Progress (Light Sky Blue)
-  {bg: '#93c5fd', border: '#3b82f6'}, // Complications & Higher Stakes (Deeper Blue)
-  // Act 3: Final Push & Aftermath (Amber / Gold shades)
-  {bg: '#fef3c7', border: '#f59e0b'}, // Final Push (Light Warm Amber)
-  {bg: '#fcd34d', border: '#d97706'}  // Aftermath (Deeper Gold)
+  // Act 1: Setup & New Situation (Rose / Pink shades - close together)
+  {bg: '#fbcfe8', border: '#f472b6'}, // Setup (Medium-Light Pink)
+  {bg: '#f472b6', border: '#db2777'}, // New Situation (Slightly Darker Pink)
+  // Act 2: Progress & Complications & Higher Stakes (Blue shades - close together)
+  {bg: '#bae6fd', border: '#38bdf8'}, // Progress (Medium-Light Sky Blue)
+  {bg: '#7dd3fc', border: '#0284c7'}, // Complications & Higher Stakes (Slightly Darker Blue)
+  // Act 3: Final Push & Aftermath (Mint / Sage Green shades - close together, distinct from Act 1 & 2)
+  {bg: '#bbf7d0', border: '#4ade80'}, // Final Push (Medium-Light Green)
+  {bg: '#86efac', border: '#16a34a'}  // Aftermath (Slightly Darker Green)
 ];
 const MANUAL_COLORS = {
   green:  {bg: '#86efac', border: '#4ade80'},
