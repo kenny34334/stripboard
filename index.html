@@ -24,7 +24,7 @@
   #backup{font-size:12px;color:var(--mute)} #backup.warn{color:#b26b00;font-weight:600}
   main{max-width:1280px;margin:0 auto;padding:20px 16px 80px}
   h1{margin:8px 0 4px;font-size:26px}
-  #genre{width:100%;max-width:440px;display:block;border:1px solid var(--line);background:#fff;border-radius:6px;padding:6px 8px;margin:0 0 4px}
+  #genre,#comparables{width:100%;max-width:440px;display:block;border:1px solid var(--line);background:#fff;border-radius:6px;padding:6px 8px;margin:0 0 4px}
   #logline{width:100%;border:1px solid transparent;background:transparent;border-radius:6px;padding:6px 8px;color:var(--mute);font-style:italic;resize:vertical;min-height:56px}
   #logline:hover,#logline:focus{border-color:var(--line);background:#fff;outline:none}
   .add{display:flex;flex-wrap:wrap;gap:8px;margin:8px 0;padding:8px 0;position:sticky;top:var(--header-h,0px);z-index:4;background:var(--bg)}
@@ -165,7 +165,7 @@
   @media (max-width:600px){
     .fb-row{grid-template-columns:24px minmax(0,1fr) 32px}.fb-grip{grid-column:1;grid-row:1/span 2}.fb-card{grid-column:2}.fb-check{grid-column:3;grid-row:1}.fb-color{grid-column:3;grid-row:2;align-self:start}.fb-del{grid-column:3;grid-row:2;align-self:end}.fb-card textarea{font-size:16px}
     .link-bar{margin-left:4px}
-    .ib{padding:7px 9px}.grip{display:none}main{padding:12px 8px 80px}.char-test textarea,#genre,#logline,.add input,.char-meta-col input,.char-field textarea{font-size:16px}.note-inline{display:none}.notes{margin-left:0;width:100%;font-size:16px}header button{padding:8px 10px}
+    .ib{padding:7px 9px}.grip{display:none}main{padding:12px 8px 80px}.char-test textarea,#genre,#comparables,#logline,.add input,.char-meta-col input,.char-field textarea{font-size:16px}.note-inline{display:none}.notes{margin-left:0;width:100%;font-size:16px}header button{padding:8px 10px}
   }
   dialog{border:none;border-radius:10px;padding:20px;min-width:320px;box-shadow:0 10px 40px #0004}
   dialog::backdrop{background:#0006}
@@ -340,7 +340,7 @@ function normalizeCharacter(c) {
   };
 }
 function newProject(name) {
-  return {id: newId(), name, genre: '', logline: '', filmNotes: '', dialogNotes: '', characters: [], feedback: [], updatedAt: Date.now(),
+  return {id: newId(), name, genre: '', comparables: '', logline: '', filmNotes: '', dialogNotes: '', characters: [], feedback: [], updatedAt: Date.now(),
     items: [1, 2].map(() => ({id: newId(), type: 'divider'}))};
 }
 function isMhText(text) {
@@ -377,7 +377,7 @@ function normalize(p) {
   }
   const characters = Array.isArray(p.characters) ? p.characters.map(normalizeCharacter) : [];
   const feedback = (Array.isArray(p.feedback) ? p.feedback : []).map(f => ({id: f?.id || newId(), text: String(f?.text ?? ''), action: String(f?.action ?? ''), done: !!f?.done, color: FEEDBACK_COLORS[f?.color] ? f.color : null}));
-  return {id: p.id || newId(), name: p.name || p.title || 'Zonder titel', genre: p.genre || '', logline: p.logline || '', filmNotes: p.filmNotes || '', dialogNotes: p.dialogNotes || '', characters, feedback, updatedAt: p.updatedAt || Date.now(), items};
+  return {id: p.id || newId(), name: p.name || p.title || 'Zonder titel', genre: p.genre || '', comparables: p.comparables || '', logline: p.logline || '', filmNotes: p.filmNotes || '', dialogNotes: p.dialogNotes || '', characters, feedback, updatedAt: p.updatedAt || Date.now(), items};
 }
 function saveLocal() {
   try { localStorage.setItem(LS, JSON.stringify(state)); }
@@ -748,11 +748,13 @@ function render() {
 
   const genre = h('input', {id: 'genre', placeholder: 'Genre…', autocomplete: 'off', value: p.genre || '', ariaLabel: 'Genre',
     oninput: e => { p.genre = e.target.value; persist(p); }});
+  const comparables = h('input', {id: 'comparables', placeholder: 'Comparables…', autocomplete: 'off', value: p.comparables || '', ariaLabel: 'Comparables',
+    oninput: e => { p.comparables = e.target.value; persist(p); }});
   const logline = h('textarea', {id: 'logline', rows: 2, placeholder: 'Logline…', value: p.logline,
     oninput: e => { p.logline = e.target.value; persist(p); }});
   const input = h('input', {placeholder: 'Maar, daarom…',
     onkeydown: e => { if (e.key === 'Enter' && input.value.trim()) { addItem('strip', input.value.trim()); } }});
-  main.append(h('h1', {}, p.name), genre, logline,
+  main.append(h('h1', {}, p.name), genre, comparables, logline,
     h('div', {class: 'add'}, input,
       h('button', {class: 'primary', onclick: () => input.value.trim() && addItem('strip', input.value.trim())}, 'Strip toevoegen'),
       h('button', {disabled: divCount >= MAX_DIVIDERS, title: divCount >= MAX_DIVIDERS ? `Maximaal ${MAX_DIVIDERS} scheidingsbalken` : '', onclick: () => addItem('divider')}, '+ Scheidingsbalk'),
