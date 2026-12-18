@@ -1032,6 +1032,14 @@ function rowFor(p, it, actIdx = 0, prev = null) {
     draggable: true,
     'data-type': it.type
   });
+  // Klik-en-sleep in een tekstveld moet tekst selecteren, niet de hele rij verslepen
+  row.addEventListener('pointerdown', e => {
+    if (!e.target.closest('input, textarea, select, [contenteditable="true"]')) return;
+    row.draggable = false;
+    const restore = () => { row.draggable = true; window.removeEventListener('pointerup', restore, true); window.removeEventListener('pointercancel', restore, true); };
+    window.addEventListener('pointerup', restore, true);
+    window.addEventListener('pointercancel', restore, true);
+  });
   row.addEventListener('dragstart', e => { if (ui.freshId === it.id) ui.freshId = null; ui.dragId = it.id; e.dataTransfer.effectAllowed = 'move'; e.dataTransfer.setData('text/plain', it.id); row.classList.add('dragging'); });
   row.addEventListener('dragend', () => { ui.dragId = null; clearInd(); row.classList.remove('dragging'); });
   row.addEventListener('dragover', e => {
