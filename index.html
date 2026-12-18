@@ -82,6 +82,29 @@
   .thumb-add{flex:0 0 128px;height:72px;border:2px dashed var(--line);font-size:22px;color:var(--mute)}
   footer{margin-top:28px;display:flex;gap:8px}
 
+  /* Maar / Daarom verbindingen */
+  button.lk-toggle.on{background:#374151;border-color:#1f2937;color:#fff}
+  .link-bar{display:flex;flex-wrap:wrap;align-items:center;gap:6px;margin:3px 0 4px 28px;font-size:12px}
+  .link-bar .lk-arrow{color:var(--mute);font-weight:700;width:14px;text-align:center}
+  .link-bar .lk{padding:2px 10px;font-size:12px;border-radius:999px;background:transparent;color:var(--mute)}
+  .link-bar .lk.on.lk-therefore{background:#dcfce7;border-color:#16a34a;color:#166534;font-weight:600}
+  .link-bar .lk.on.lk-but{background:#dbeafe;border-color:var(--accent);color:#1e3a8a;font-weight:600}
+  .link-bar .lk.on.lk-andthen{background:#fee2e2;border-color:var(--danger);color:#991b1b;font-weight:600}
+  .link-bar .lk-hint{color:var(--mute);font-style:italic}
+  .link-bar.lk-andthen .lk-hint{color:var(--danger);font-style:normal}
+  .link-bar.lk-andthen .lk-arrow{color:var(--danger)}
+  .link-bar.lk-therefore .lk-arrow{color:#16a34a}
+  .link-bar.lk-but .lk-arrow{color:var(--accent)}
+  .link-stats{margin:8px 0 12px;padding:10px 12px;background:var(--card);border:1px solid var(--line);border-radius:6px;font-size:13px}
+  .link-stats .chips{display:flex;flex-wrap:wrap;gap:6px;align-items:center}
+  .link-stats .lk-chip{padding:2px 10px;border-radius:999px;border:1px solid var(--line);background:#fafaf8}
+  .link-stats .lk-chip.lk-therefore{background:#dcfce7;border-color:#16a34a;color:#166534}
+  .link-stats .lk-chip.lk-but{background:#dbeafe;border-color:var(--accent);color:#1e3a8a}
+  .link-stats .lk-chip.lk-andthen{background:#fee2e2;border-color:var(--danger);color:#991b1b}
+  .link-stats .lk-warn{margin:6px 0 0;color:#b26b00}
+  .link-stats .lk-ok{margin:6px 0 0;color:#166534}
+  .link-stats .lk-hint{color:var(--mute);font-style:italic}
+
   /* Character Profiles Subpage */
   .char-top{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:10px;margin:8px 0 18px}
   .char-sub{color:var(--mute);font-size:13px;margin:2px 0 0}
@@ -141,6 +164,7 @@
   }
   @media (max-width:600px){
     .fb-row{grid-template-columns:24px minmax(0,1fr) 32px}.fb-grip{grid-column:1;grid-row:1/span 2}.fb-card{grid-column:2}.fb-check{grid-column:3;grid-row:1}.fb-color{grid-column:3;grid-row:2;align-self:start}.fb-del{grid-column:3;grid-row:2;align-self:end}.fb-card textarea{font-size:16px}
+    .link-bar{margin-left:4px}
     .ib{padding:7px 9px}.grip{display:none}main{padding:12px 8px 80px}.char-test textarea,#genre,#logline,.add input,.char-meta-col input,.char-field textarea{font-size:16px}.note-inline{display:none}.notes{margin-left:0;width:100%;font-size:16px}header button{padding:8px 10px}
   }
   dialog{border:none;border-radius:10px;padding:20px;min-width:320px;box-shadow:0 10px 40px #0004}
@@ -256,6 +280,14 @@ const HAUGE_STAGES = [
   ['Aftermath', '95% Resolution', 'Essence realized or trapped in identity · Dramatic need resolved · New state']
 ];
 const HAUGE_SENTENCE = 'My hero wants [visible outer goal], but to get it they must risk [core fear] and let go of [identity].';
+// Verbinding van een strip met de vorige verhaalstrip (South Park-regel: "daarom" / "maar", niet "en toen")
+const LINKS = {
+  therefore: {label: 'Daarom'},
+  but:       {label: 'Maar'},
+  andthen:   {label: 'En toen'}
+};
+const LS_LINKMODE = 'stripboard.linkMode';
+const MIN_RUN_WARN = 4; // zoveel "daarom" achter elkaar zonder "maar" geeft een waarschuwing
 const MAX_VISUALS = 4, MAX_PROJECT_SIZE = 950000;
 const newId = () => Math.random().toString(36).slice(2, 10) + Date.now().toString(36).slice(-4);
 function h(tag, props = {}, ...kids) {
@@ -284,7 +316,8 @@ function ask(o) {
 
 // ───────── state (alleen data, géén UI-state) ─────────
 let state = (() => { try { const s = JSON.parse(localStorage.getItem(LS)); if (s && Array.isArray(s.projects)) { s.projects = s.projects.map(normalize); return s; } } catch {} return {projects: [], activeId: null}; })();
-const ui = {editing: null, notesOpen: new Set(), panelsOpen: new Set(), visOpen: new Set(), colorOpen: null, dragId: null, freshId: null, view: 'board', selectedCharId: null, sidebarsOpen: true};
+const ui = {editing: null, notesOpen: new Set(), panelsOpen: new Set(), visOpen: new Set(), colorOpen: null, dragId: null, freshId: null, view: 'board', selectedCharId: null, sidebarsOpen: true,
+  linkMode: (() => { try { return localStorage.getItem(LS_LINKMODE) === '1'; } catch { return false; } })()};
 
 const findP = id => state.projects.find(p => p.id === id);
 const cur = () => findP(state.activeId) || state.projects[0] || null;
@@ -337,6 +370,7 @@ function normalize(p) {
         color: c,
         mhLocked,
         notes: it.notes ?? it.dialogue ?? '',
+        link: LINKS[it.link] ? it.link : null,
         visuals: (it.visuals || []).filter(v => String(v).startsWith('data:image/')).slice(0, MAX_VISUALS)
       });
     }
@@ -444,7 +478,7 @@ function deleteCharacter(p, charId) {
 function addItem(type, text) {
   const p = cur(); if (!p) return;
   if (type === 'divider' && p.items.filter(i => i.type === 'divider').length >= MAX_DIVIDERS) return;
-  const item = type === 'divider' ? {id: newId(), type} : {id: newId(), type, text, color: null, mhLocked: false, notes: ''};
+  const item = type === 'divider' ? {id: newId(), type} : {id: newId(), type, text, color: null, mhLocked: false, notes: '', link: null};
   p.items.splice(middleIndex(), 0, item);
   if (type === 'strip') ui.freshId = item.id;
   persist(p); render();
@@ -468,6 +502,7 @@ function toggleMHStrips() {
     color: null,
     mhLocked: true,
     notes: '',
+    link: null,
     visuals: []
   }));
   const idx = middleIndex();
@@ -478,6 +513,51 @@ function toggleMHStrips() {
 function toggleSidebars() {
   ui.sidebarsOpen = !ui.sidebarsOpen;
   render();
+}
+function toggleLinkMode() {
+  ui.linkMode = !ui.linkMode;
+  try { localStorage.setItem(LS_LINKMODE, ui.linkMode ? '1' : '0'); } catch {}
+  render();
+}
+// Verhaalstrips = alles behalve scheidingsbalken en MH-strips; de verbinding hoort bij de latere strip
+function storyStrips(p) { return p.items.filter(i => i.type !== 'divider' && !isMhStrip(i)); }
+function linkStats(p) {
+  const s = storyStrips(p), c = {therefore: 0, but: 0, andthen: 0, none: 0};
+  let run = 0, best = {len: 0, end: 0};
+  for (let i = 1; i < s.length; i++) {
+    const k = LINKS[s[i].link] ? s[i].link : null;
+    c[k || 'none']++;
+    if (k === 'therefore') { run++; if (run > best.len) best = {len: run, end: i}; } else run = 0;
+  }
+  return {c, total: Math.max(0, s.length - 1), best};
+}
+function linkBar(p, it, prev) {
+  const set = k => { it.link = it.link === k ? null : k; persist(p); render(); };
+  const hint = it.link === 'andthen' ? 'Alleen opeenvolging: mist er een scène, of kan een strip weg?'
+    : !it.link ? 'Hoe volgt dit op de vorige strip?' : '';
+  return h('div', {class: 'link-bar lk-' + (it.link || 'none'), title: `Verbinding met vorige strip: ${prev.text}`},
+    h('span', {class: 'lk-arrow', textContent: '↓'}),
+    ...Object.entries(LINKS).map(([k, v]) => h('button', {
+      type: 'button', class: 'lk lk-' + k + (it.link === k ? ' on' : ''), ariaPressed: String(it.link === k),
+      onclick: () => set(k)}, v.label)),
+    hint ? h('span', {class: 'lk-hint'}, hint) : '');
+}
+function linkStatsBar(p) {
+  const {c, total, best} = linkStats(p);
+  const bar = h('div', {class: 'link-stats'});
+  if (total < 1) { bar.append(h('span', {class: 'lk-hint'}, 'Voeg minstens twee strips toe om verbindingen te kunnen labelen.')); return bar; }
+  const chip = k => h('span', {class: 'lk-chip lk-' + k}, `${c[k]}× ${LINKS[k].label.toLowerCase()}`);
+  bar.append(h('div', {class: 'chips'}, chip('therefore'), chip('but'), chip('andthen'),
+    c.none ? h('span', {class: 'lk-chip'}, `${c.none} nog niet gelabeld`) : ''));
+  const warns = [];
+  if (c.andthen) warns.push(`${c.andthen}× “en toen”: dat is alleen opeenvolging. Mist er een scène, of kan een strip weg?`);
+  if (best.len >= MIN_RUN_WARN) {
+    const from = best.end - best.len + 1, to = best.end + 1;
+    warns.push(`Strip ${from}–${to}: ${best.len}× “daarom” achter elkaar zonder “maar”. Krijgt je hoofdpersonage hier genoeg tegenstand?`);
+  }
+  warns.forEach(w => bar.append(h('p', {class: 'lk-warn'}, '⚠ ' + w)));
+  if (!warns.length && !c.none) bar.append(h('p', {class: 'lk-ok'}, '✓ Elke strip volgt causaal op de vorige.'));
+  return bar;
 }
 function middleIndex() {
   const mid = (window.visualViewport?.height || window.innerHeight) / 2;
@@ -638,11 +718,12 @@ function render() {
   // Groups are purely positional: every separator (MH strip when MH is on, otherwise a divider)
   // starts a new group, so colours and sidebars always follow what is actually on the board.
   const lastGroup = ACT_COLORS.length - 1;
-  let sepCount = 0, prevAct = 0;
+  let sepCount = 0, prevAct = 0, prevStory = null;
   const rows = p.items.map(it => {
     const isSep = mhActive ? isMhStrip(it) : it.type === 'divider';
     const g = sepCount;
-    const r = rowFor(p, it, Math.min(g, lastGroup));
+    const r = rowFor(p, it, Math.min(g, lastGroup), prevStory);
+    if (it.type !== 'divider' && !isMhStrip(it)) prevStory = it;
     // Aftermath (last group) runs to the very end, including the final separator (Resolution)
     r.dataset.group = String(isSep && g < lastGroup ? -1 : Math.min(g, lastGroup));
     if (isSep) sepCount++;
@@ -669,14 +750,16 @@ function render() {
     oninput: e => { p.genre = e.target.value; persist(p); }});
   const logline = h('textarea', {id: 'logline', rows: 2, placeholder: 'Logline…', value: p.logline,
     oninput: e => { p.logline = e.target.value; persist(p); }});
-  const input = h('input', {placeholder: 'Eén zin voor een plotpunt, Enter om toe te voegen…',
+  const input = h('input', {placeholder: 'Maar, daarom…',
     onkeydown: e => { if (e.key === 'Enter' && input.value.trim()) { addItem('strip', input.value.trim()); } }});
   main.append(h('h1', {}, p.name), genre, logline,
     h('div', {class: 'add'}, input,
       h('button', {class: 'primary', onclick: () => input.value.trim() && addItem('strip', input.value.trim())}, 'Strip toevoegen'),
       h('button', {disabled: divCount >= MAX_DIVIDERS, title: divCount >= MAX_DIVIDERS ? `Maximaal ${MAX_DIVIDERS} scheidingsbalken` : '', onclick: () => addItem('divider')}, '+ Scheidingsbalk'),
       h('button', {class: 'mh-btn' + (mhActive ? ' on' : ''), 'aria-pressed': mhActive, title: mhActive ? 'Verberg Michael Hauge turning-point strips' : 'Toon Michael Hauge turning-point strips', onclick: toggleMHStrips}, 'MH'),
-      h('button', {class: 'sb-btn' + (ui.sidebarsOpen ? ' on' : ''), 'aria-pressed': ui.sidebarsOpen, title: ui.sidebarsOpen ? 'Verberg sidebar' : 'Toon sidebar', onclick: toggleSidebars}, 'Sidebars')),
+      h('button', {class: 'sb-btn' + (ui.sidebarsOpen ? ' on' : ''), 'aria-pressed': ui.sidebarsOpen, title: ui.sidebarsOpen ? 'Verberg sidebar' : 'Toon sidebar', onclick: toggleSidebars}, 'Sidebars'),
+      h('button', {class: 'lk-toggle' + (ui.linkMode ? ' on' : ''), 'aria-pressed': ui.linkMode, title: ui.linkMode ? 'Verberg maar/daarom-verbindingen' : 'Toon maar/daarom-verbindingen tussen strips', onclick: toggleLinkMode}, 'Maar/Daarom')),
+    ui.linkMode ? linkStatsBar(p) : '',
     h('div', {class: 'board-layout' + (ui.sidebarsOpen ? '' : ' wings-hidden')}, leftWing, centerBoard),
     panel(p, 'filmNotes', 'Algemene filmnotities'),
     panel(p, 'dialogNotes', 'Dialoognotities'),
@@ -941,7 +1024,7 @@ function dropIcon() {
   path.setAttribute('fill', 'var(--c)'); path.setAttribute('stroke', 'var(--b)'); path.setAttribute('stroke-width', '1.4'); path.setAttribute('stroke-linejoin', 'round');
   svg.append(path); return svg;
 }
-function rowFor(p, it, actIdx = 0) {
+function rowFor(p, it, actIdx = 0, prev = null) {
   const row = h('div', {
     class: 'row',
     draggable: true,
@@ -989,6 +1072,7 @@ function rowFor(p, it, actIdx = 0) {
     ? h('button', {class: 'ib color-btn', disabled: true, style: `--c:${col.bg};--b:${col.border}`, title: 'Kleur van MH-strips staat vast op grijs'}, dropIcon())
     : h('button', {class: 'ib color-btn', style: `--c:${col.bg};--b:${col.border}`, title: 'Kies kleur', onclick: () => { ui.colorOpen = ui.colorOpen === it.id ? null : it.id; render(); }}, dropIcon());
 
+  if (ui.linkMode && prev && !mhLocked) row.append(linkBar(p, it, prev));
   row.append(h('div', {
     class: 'strip' + (isFresh ? ' fresh' : '') + (mhLocked ? ' mh-locked' : ''),
     style: `--c:${col.bg};--b:${col.border};--tc:${textCol}`,
