@@ -341,7 +341,7 @@ function normalizeCharacter(c) {
   };
 }
 function newProject(name) {
-  return {id: newId(), name, genre: '', comparables: '', saveTheCat: '', logline: '', filmNotes: '', dialogNotes: '', characters: [], feedback: [], updatedAt: Date.now(),
+  return {id: newId(), name, genre: '', comparables: '', saveTheCat: '', logline: '', secrets: '', filmNotes: '', dialogNotes: '', characters: [], feedback: [], updatedAt: Date.now(),
     items: [1, 2].map(() => ({id: newId(), type: 'divider'}))};
 }
 function isMhText(text) {
@@ -378,7 +378,7 @@ function normalize(p) {
   }
   const characters = Array.isArray(p.characters) ? p.characters.map(normalizeCharacter) : [];
   const feedback = (Array.isArray(p.feedback) ? p.feedback : []).map(f => ({id: f?.id || newId(), text: String(f?.text ?? ''), action: String(f?.action ?? ''), done: !!f?.done, color: FEEDBACK_COLORS[f?.color] ? f.color : null}));
-  return {id: p.id || newId(), name: p.name || p.title || 'Zonder titel', genre: p.genre || '', comparables: p.comparables || '', saveTheCat: p.saveTheCat || '', logline: p.logline || '', filmNotes: p.filmNotes || '', dialogNotes: p.dialogNotes || '', characters, feedback, updatedAt: p.updatedAt || Date.now(), items};
+  return {id: p.id || newId(), name: p.name || p.title || 'Zonder titel', genre: p.genre || '', comparables: p.comparables || '', saveTheCat: p.saveTheCat || '', logline: p.logline || '', secrets: p.secrets || '', filmNotes: p.filmNotes || '', dialogNotes: p.dialogNotes || '', characters, feedback, updatedAt: p.updatedAt || Date.now(), items};
 }
 function saveLocal() {
   try { localStorage.setItem(LS, JSON.stringify(state)); }
@@ -768,6 +768,7 @@ function render() {
       h('button', {class: 'lk-toggle' + (ui.linkMode ? ' on' : ''), 'aria-pressed': ui.linkMode, title: ui.linkMode ? 'Verberg maar/daarom-verbindingen' : 'Toon maar/daarom-verbindingen tussen strips', onclick: toggleLinkMode}, 'Maar/Daarom')),
     ui.linkMode ? linkStatsBar(p) : '',
     h('div', {class: 'board-layout' + (ui.sidebarsOpen ? '' : ' wings-hidden')}, leftWing, centerBoard),
+    panel(p, 'secrets', 'Geheimen'),
     panel(p, 'filmNotes', 'Algemene filmnotities'),
     panel(p, 'dialogNotes', 'Dialoognotities'),
     h('footer', {}, h('button', {onclick: resetBoard}, 'Board leegmaken')));
